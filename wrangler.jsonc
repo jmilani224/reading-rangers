@@ -1,0 +1,20 @@
+// Cloudflare Worker that serves the built app (Workers Builds runs `npm run build`, then
+// `npx wrangler deploy` on main and `npx wrangler preview` on other branches). See docs/DEPLOY.md.
+{
+  "name": "reading-rangers",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths get index.html, so app routes work on reload.
+    "not_found_handling": "single-page-application"
+  },
+  // No "routes": the reading-rangers.app custom domain is managed in the dashboard, and wrangler
+  // leaves it alone when no routes are listed. Listing one would make this file the only source
+  // of custom domains (dashboard-added ones would be removed on deploy).
+  // Set explicitly so deploys never flip them: the workers.dev address on (assumed to match
+  // Cloudflare's setup; unverified), and preview builds get their own preview URL.
+  "workers_dev": true,
+  "preview_urls": true,
+  // Required by `wrangler preview` (non-production branch builds). Empty is fine.
+  "previews": {}
+}
