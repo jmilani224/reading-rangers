@@ -67,8 +67,11 @@ read-a-thon.com, which took $3k of last year's $10k.
    write on the server or in the database.
 5. **Money comes from the payment provider.** Webhooks are signature-verified and idempotent;
    totals are derived from recorded payments, never typed in the browser.
-6. **Business rules live in one place** (goal math, totals, ranking, event-window checks), as pure
-   functions with unit tests. Pages display; they do not compute.
+6. **Business rules live in one place.** Rules that guard data (who can write, event-window and
+   daily-cap checks, totals and ranking that others see) live once, in the database, with pgTAP
+   tests; pages show the database's error instead of repeating the check. Display math (goal
+   progress, minutes still needed) is pure functions in `src/domain/` with unit tests. Pages
+   display; they do not compute. (Amended 2026-12-01 with the #4 data model spec.)
 7. **Migrations are expand-then-contract.** Never drop or rename something the deployed code still
    reads. Security advisor shows zero ERRORs before a production migration.
 8. **Secrets stay out of the repo and out of the browser.** The `service_role` key is server-only.

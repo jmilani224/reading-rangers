@@ -1,6 +1,6 @@
 # Spec: data model and RLS (#4)
 
-Status: **SPEC_WRITTEN** (2026-12-01), awaiting Joel's approval.
+Status: **SPEC_APPROVED** by Joel, 2026-12-01.
 
 ## Why
 
@@ -182,7 +182,7 @@ For Joel:
 4. Domain functions for goal progress, with tests, and the rule 6 amendment in CLAUDE.md.
 
 ## Approval checklist
-- [ ] Joel approves this spec
+- [x] Joel approves this spec (2026-12-01)
 - [ ] Open questions resolved (PTA questions included)
 - [ ] Privacy check: each role sees only what it should (deliberate choices: teachers see which
       adults are linked to children in their class, A12; leaderboards are opt-out, A15)

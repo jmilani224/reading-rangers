@@ -1,7 +1,8 @@
 # Cloudflare Pages response headers (https://developers.cloudflare.com/pages/configuration/headers/).
 # The app talks only to itself and to Supabase. If a new origin is needed (fonts, analytics, a
 # payment widget, Supabase Storage images), add it to the matching CSP directive here, in the same
-# PR. connect-src allows any *.supabase.co project; narrow it to our project's host once it exists.
+# PR. connect-src allows any *.supabase.co project on purpose: previews may point at a separate dev
+# Supabase project, and these headers are shared by production and previews.
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
   Strict-Transport-Security: max-age=31536000
