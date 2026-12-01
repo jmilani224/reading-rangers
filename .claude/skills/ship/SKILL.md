@@ -130,7 +130,7 @@ migrations (new tables, new nullable columns) may go first.
 
 ## Step 7: Deploy and verify
 
-Hosting is **Cloudflare Pages**, building from GitHub (setup and details: `docs/DEPLOY.md`). The
+Hosting is **Cloudflare (Workers Builds, static assets)**, building from GitHub (setup and details: `docs/DEPLOY.md`). The
 merge to `main` is the deploy trigger; there is no command to run. After the merge:
 
 1. Ask Joel to confirm, or read in the Cloudflare dashboard, that the latest production deployment

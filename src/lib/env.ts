@@ -43,7 +43,7 @@ export function readSupabaseConfig(env: Env): SupabaseConfig {
 }
 
 // Names of VITE_ settings whose value is a secret key. Vite bundles every VITE_ value it is given,
-// so a secret under any VITE_ name would reach every visitor. The Pages build fails on any match.
+// so a secret under any VITE_ name would reach every visitor. The Cloudflare build fails on any match.
 export function findSecretViteSettings(env: Env): string[] {
   return Object.entries(env)
     .filter(([name, value]) => name.startsWith('VITE_') && typeof value === 'string' && isSecretKey(value.trim()))

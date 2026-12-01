@@ -6,16 +6,14 @@ Event starts **April 2027**.
 
 ## Now
 
-- **2026-12-01**: Back after a break. **#2** is IN_PROGRESS: the repo side (build guard, security
-  headers, `docs/DEPLOY.md`, `/ship` Step 7) is done; Joel bought `reading-rangers.app` and is connecting
-  Pages. **#4** spec is written on stated assumptions (the PTA has not replied) and awaits Joel's approval. Payments
-  (#9, #10) are **paused** by Joel's call: build the rest of the app first.
+- **2026-12-01**: #2 shipped: https://reading-rangers.app is live from `main` (PR #6). Joel approved
+  the #4 data model spec. Next: build #4 (migration, pgTAP isolation tests, types). Payments (#9,
+  #10) are **paused** by Joel's call: build the rest of the app first.
 
 ## Before launch
 
 ### Foundations
-- **#2** Set up Cloudflare Pages and the domain, and wire deploys into `/ship` Step 7 · Process · P0 · IN_PROGRESS (domain bought: reading-rangers.app; waiting on Joel: Pages project)
-- **#4** Data model and RLS: schools, classes, students, parent links, reading logs (donations moved to #10) · Feature · P0 · SPEC_WRITTEN ([spec](specs/data-model.md))
+- **#4** Data model and RLS: schools, classes, students, parent links, reading logs (donations moved to #10) · Feature · P0 · SPEC_APPROVED ([spec](specs/data-model.md))
 - **#5** Email sign-in with Supabase Auth (Google/Apple later) · Feature · P1
 
 ### Families and reading
@@ -49,6 +47,7 @@ Event starts **April 2027**.
 
 ## Recently completed
 
+- 2026-12-01 · #2 Cloudflare hosting (Workers Builds) and the reading-rangers.app domain, build guard, security headers, `/ship` deploy check (PR #6)
 - 2026-11-10 · #3 App skeleton: Vite + React + TypeScript, supabase-js, oxlint, Vitest, CI build (PR #4)
 - 2026-11-10 · #1 Frontend stack chosen: Vite + React + TypeScript SPA on Cloudflare Pages, supabase-js with RLS (see CLAUDE.md "Stack")
 - 2026-11-10 · Repo scaffolding: `/pm`, `/ship`, code-reviewer, rls-auditor, review gate, backlog

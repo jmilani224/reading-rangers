@@ -1,45 +1,54 @@
-# Deploying to Cloudflare Pages
+# Deploying to Cloudflare
 
-The app is a static Vite build hosted on Cloudflare Pages (free plan, commercial use allowed), at
+The app is a static Vite build hosted on Cloudflare as a **Worker with static assets**, built by
+**Workers Builds** from GitHub (free plan, commercial use allowed). Joel set it up this way on
+2026-12-01 rather than as a Pages project. Its deploy settings live in the dashboard (no wrangler
+config is committed yet). It is live at
 **https://reading-rangers.app** (bought on Cloudflare Registrar, 2026-12-01).
-Pages builds from GitHub: every merge to `main` deploys production, and every push to another
-branch gets a preview URL. **Deploy only through Git.** A manual `wrangler pages deploy` skips the
+Cloudflare builds from GitHub: every merge to `main` deploys production, and every push to another
+branch gets a preview build (its result shows as the "Workers Builds" check on the PR; the log is
+in the Cloudflare dashboard). **Deploy only through Git.** A manual `wrangler deploy` skips the
 build guard below.
 
 ## One-time setup (Joel, in the Cloudflare dashboard)
 
-1. **Workers & Pages → Create → Pages → Connect to Git**, pick `jmilani224/reading-rangers`.
-2. Build settings:
-   - Framework preset: **None** (or Vite)
+1. **Workers & Pages → Create → Import a repository**, pick `jmilani224/reading-rangers`. (Done.)
+2. Build settings (Settings → Build), as Workers Builds names them:
    - Production branch: `main`
    - Build command: `npm run build`
-   - Build output directory: `dist`
+   - Deploy command: `npx wrangler deploy` (the default); non-production branches use
+     `npx wrangler versions upload` (the default)
+   - The static assets folder is `dist`, and unknown paths must fall back to `index.html`
+     (single-page app). Both are set by Cloudflare's setup today; a committed `wrangler.jsonc`
+     would make that reviewable (follow-up).
    - Node version comes from `.node-version` (22).
-3. **Environment variables** (Settings → Variables and Secrets), for both Production and Preview:
+3. **Build variables** (the Worker's Settings → Build → Variables and secrets; these are read at
+   build time, which is what Vite needs). They apply to every branch's build:
    - `VITE_SUPABASE_URL`: the project URL from Supabase → Project Settings → API
    - `VITE_SUPABASE_ANON_KEY`: the **anon / publishable** key from the same page
    - Never the `service_role` or `sb_secret_` key, under any name. The build refuses one (see below).
    - Use plain text variables. Both values end up in the page anyway; RLS protects the data.
 4. **Custom domain** (Custom domains → Set up a domain): add `reading-rangers.app`. The domain is
    on Cloudflare Registrar, so the DNS record and certificate are created automatically. `.app`
-   domains only work over HTTPS, which Pages provides.
-5. In **Supabase → Authentication → URL Configuration**, set the Site URL to `https://reading-rangers.app`, add `https://reading-rangers.app/**` to the redirect URLs, and
-   add `https://*.<pages-project>.pages.dev/**` to the redirect URLs so sign-in links work on
-   previews (needed from #5).
-6. **Previews and real data.** Preview URLs are public, and with the same variables they talk to
-   the production database. RLS still limits what any code can read. Protect previews with
-   Cloudflare Access (free for small teams) now, and switch the Preview variables to the dev
-   Supabase project once it exists (see the #4 spec).
+   domains only work over HTTPS, which Cloudflare provides.
+5. In **Supabase → Authentication → URL Configuration** (needed from #5), set the Site URL to
+   `https://reading-rangers.app` and add `https://reading-rangers.app/**` to the redirect URLs.
+   Previews are served from a `*.workers.dev` address; copy one real preview URL from the
+   dashboard and add its pattern too if sign-in should work on previews.
+6. **Previews and real data.** Preview builds use the same build variables, so they talk to the
+   production database. RLS still limits what any code can read. Until previews have their own
+   database (decide during the #4 build, now that a free dev project is chosen), protect preview
+   URLs with Cloudflare Access (free for small teams) or turn off preview URLs.
 
 ## What protects a deploy
 
-- `vite.config.ts` fails the build on Pages (`CF_PAGES` is set) when either Supabase setting is
-  missing or any `VITE_` setting holds a secret key, so a broken config never goes live. The app
+- `vite.config.ts` fails the build on Cloudflare (`WORKERS_CI` or `CF_PAGES` is set) when either
+  Supabase setting is missing or any `VITE_` setting holds a secret key, so a broken config never goes live. The app
   reads only the two Supabase settings by name, so other `VITE_` values are not bundled.
 - `public/_headers` sets a Content Security Policy that only allows this site and `*.supabase.co`,
   turns on HSTS, blocks framing, and caches the fingerprinted `/assets/*` files for a year.
-- Pages serves `index.html` for unknown paths (there is no top-level `404.html`), so app routes
-  work on reload without a redirects file.
+- Unknown paths serve the app (checked 2026-12-01: `/some/route` returns 200 with `index.html`), so
+  app routes work on reload without a redirects file.
 
 ## Checking a deploy
 
