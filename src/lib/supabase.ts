@@ -1,7 +1,11 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { readSupabaseConfig } from './env.ts'
 
-export const supabaseConfig = readSupabaseConfig(import.meta.env)
+// Read the two settings by name: passing all of import.meta.env would bundle every VITE_ value.
+export const supabaseConfig = readSupabaseConfig({
+  VITE_SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL,
+  VITE_SUPABASE_ANON_KEY: import.meta.env.VITE_SUPABASE_ANON_KEY,
+})
 
 if (!supabaseConfig.ok) {
   console.error(`Supabase is not configured: ${supabaseConfig.error}`)

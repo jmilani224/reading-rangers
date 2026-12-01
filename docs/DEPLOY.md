@@ -1,8 +1,9 @@
 # Deploying to Cloudflare Pages
 
 The app is a static Vite build hosted on Cloudflare Pages (free plan, commercial use allowed).
-Pages builds from GitHub: every merge to `main` deploys production, and every pull request gets a
-preview URL.
+Pages builds from GitHub: every merge to `main` deploys production, and every push to another
+branch gets a preview URL. **Deploy only through Git.** A manual `wrangler pages deploy` skips the
+build guard below.
 
 ## One-time setup (Joel, in the Cloudflare dashboard)
 
@@ -16,7 +17,7 @@ preview URL.
 3. **Environment variables** (Settings → Variables and Secrets), for both Production and Preview:
    - `VITE_SUPABASE_URL`: the project URL from Supabase → Project Settings → API
    - `VITE_SUPABASE_ANON_KEY`: the **anon / publishable** key from the same page
-   - Never the `service_role` or `sb_secret_` key. The build refuses one (see below).
+   - Never the `service_role` or `sb_secret_` key, under any name. The build refuses one (see below).
    - Use plain text variables. Both values end up in the page anyway; RLS protects the data.
 4. **Custom domain** (Custom domains → Set up a domain). With the domain bought through
    Cloudflare Registrar or its nameservers on Cloudflare, the DNS record and certificate are
@@ -24,13 +25,18 @@ preview URL.
 5. In **Supabase → Authentication → URL Configuration**, set the Site URL to the custom domain and
    add `https://*.<pages-project>.pages.dev/**` to the redirect URLs so sign-in links work on
    previews (needed from #5).
+6. **Previews and real data.** Preview URLs are public, and with the same variables they talk to
+   the production database. RLS still limits what any code can read, but until a separate dev
+   Supabase project exists (see the #4 spec), either point the Preview variables at the dev project
+   or protect previews with Cloudflare Access (free for small teams).
 
 ## What protects a deploy
 
 - `vite.config.ts` fails the build on Pages (`CF_PAGES` is set) when either Supabase setting is
-  missing or the key is a secret key, so a broken config never goes live.
+  missing or any `VITE_` setting holds a secret key, so a broken config never goes live. The app
+  reads only the two Supabase settings by name, so other `VITE_` values are not bundled.
 - `public/_headers` sets a Content Security Policy that only allows this site and `*.supabase.co`,
-  blocks framing, and caches the fingerprinted `/assets/*` files for a year.
+  turns on HSTS, blocks framing, and caches the fingerprinted `/assets/*` files for a year.
 - Pages serves `index.html` for unknown paths (there is no top-level `404.html`), so app routes
   work on reload without a redirects file.
 

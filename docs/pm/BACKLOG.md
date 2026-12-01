@@ -15,7 +15,7 @@ Event starts **April 2027**.
 
 ### Foundations
 - **#2** Set up Cloudflare Pages and the domain, and wire deploys into `/ship` Step 7 · Process · P0 · IN_PROGRESS (waiting on Joel: domain, Pages project)
-- **#4** Data model and RLS: schools, classes, students, parent links, reading logs, donations · Feature · P0 · SPEC_NEEDED
+- **#4** Data model and RLS: schools, classes, students, parent links, reading logs (donations moved to #10) · Feature · P0 · SPEC_WRITTEN ([spec](specs/data-model.md))
 - **#5** Email sign-in with Supabase Auth (Google/Apple later) · Feature · P1
 
 ### Families and reading

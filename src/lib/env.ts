@@ -42,6 +42,15 @@ export function readSupabaseConfig(env: Env): SupabaseConfig {
   return { ok: true, url, anonKey }
 }
 
+// Names of VITE_ settings whose value is a secret key. Vite bundles every VITE_ value it is given,
+// so a secret under any VITE_ name would reach every visitor. The Pages build fails on any match.
+export function findSecretViteSettings(env: Env): string[] {
+  return Object.entries(env)
+    .filter(([name, value]) => name.startsWith('VITE_') && typeof value === 'string' && isSecretKey(value.trim()))
+    .map(([name]) => name)
+    .sort()
+}
+
 // True for keys that bypass RLS: new-style secret keys, and legacy JWTs whose role is service_role.
 function isSecretKey(key: string): boolean {
   if (key.startsWith('sb_secret_')) return true
