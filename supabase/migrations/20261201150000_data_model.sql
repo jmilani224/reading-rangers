@@ -23,6 +23,18 @@ create table public.schools (
   created_at timestamptz not null default now()
 );
 
+create function private.check_timezone() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if not exists (select 1 from pg_catalog.pg_timezone_names where name = new.timezone) then
+    raise exception '"%" is not a time zone name (for example America/Chicago).', new.timezone;
+  end if;
+  return new;
+end $$;
+
+create trigger check_timezone before insert or update of timezone on public.schools
+  for each row execute function private.check_timezone();
+
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   display_name text not null default '' check (length(display_name) <= 200),
@@ -119,6 +131,7 @@ create table public.class_sessions (
   minutes integer not null check (minutes >= 1),
   logged_by uuid references auth.users (id) on delete set null,
   created_at timestamptz not null default now(),
+  unique (id, school_id),
   foreign key (class_id, school_id) references public.classes (id, school_id) on delete cascade
 );
 
@@ -129,10 +142,11 @@ create table public.reading_logs (
   read_on date not null,
   minutes integer not null check (minutes >= 1),
   logged_by uuid references auth.users (id) on delete set null,
-  class_session_id uuid references public.class_sessions (id) on delete cascade,
+  class_session_id uuid,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  foreign key (student_id, school_id) references public.students (id, school_id) on delete cascade
+  foreign key (student_id, school_id) references public.students (id, school_id) on delete cascade,
+  foreign key (class_session_id, school_id) references public.class_sessions (id, school_id) on delete cascade
 );
 
 -- Indexes for every foreign key and every column a policy filters on.
@@ -151,7 +165,7 @@ create index on public.class_sessions (logged_by);
 create index on public.reading_logs (student_id, read_on);
 create index on public.reading_logs (student_id, school_id);
 create index on public.reading_logs (school_id);
-create index on public.reading_logs (class_session_id);
+create index on public.reading_logs (class_session_id, school_id);
 create index on public.reading_logs (logged_by);
 
 -- ---------------------------------------------------------------------------------------------
@@ -170,16 +184,20 @@ language sql stable security definer set search_path = '' as $$
                  where school_id = p_school and user_id = auth.uid() and role = 'admin')
 $$;
 
+-- A class assignment counts only while the teacher is still on the school's staff, so removing
+-- someone from staff ends their access at once.
 create function private.teaches_class(p_class uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.class_teachers where class_id = p_class and user_id = auth.uid())
+  select exists (select 1 from public.class_teachers ct
+                 join public.school_staff ss
+                   on ss.school_id = ct.school_id and ss.user_id = ct.user_id and ss.role = 'teacher'
+                 where ct.class_id = p_class and ct.user_id = auth.uid())
 $$;
 
 create function private.teaches_student(p_student uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.students s
-                 join public.class_teachers ct on ct.class_id = s.class_id
-                 where s.id = p_student and ct.user_id = auth.uid())
+                 where s.id = p_student and private.teaches_class(s.class_id))
 $$;
 
 create function private.is_parent_of(p_student uuid) returns boolean
@@ -311,14 +329,26 @@ create trigger create_code after insert on public.classes
 -- ---------------------------------------------------------------------------------------------
 -- Reading log checks: the event window, the edit window and the daily cap.
 -- ---------------------------------------------------------------------------------------------
+--
+-- auth.uid() is null only for trusted server-side callers (the SQL editor, the service role, an
+-- edge function); signed-in users always have one, and signed-out users have no grants. Trusted
+-- callers skip the who-may-write and edit-window checks (for corrections and data deletion) but
+-- every entry still has to be a valid day within the cap.
 create function private.check_reading_log() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
+  v_trusted boolean := auth.uid() is null;
   v_student public.students%rowtype;
   v_event public.events%rowtype;
   v_today date;
   v_day_total integer;
 begin
+  if new.minutes is null or new.minutes < 1 then
+    raise exception 'Enter at least 1 minute.';
+  end if;
+  if new.read_on is null then
+    raise exception 'Pick the day the reading happened.';
+  end if;
   if tg_op = 'UPDATE' and new.student_id <> old.student_id then
     raise exception 'An entry cannot be moved to another child. Delete it and add a new one.';
   end if;
@@ -329,7 +359,8 @@ begin
   -- Who may write is checked first, so the messages below never reveal anything about a child
   -- the caller is not linked to. (RLS checks the row again after this trigger.)
   select * into v_student from public.students where id = new.student_id;
-  if not found or not (private.is_parent_of(new.student_id) or private.teaches_student(new.student_id)
+  if not found or not (v_trusted or private.is_parent_of(new.student_id)
+                       or private.teaches_student(new.student_id)
                        or private.is_school_admin(v_student.school_id)) then
     raise exception 'You can only log minutes for your own child or class.';
   end if;
@@ -355,31 +386,35 @@ begin
     raise exception 'You can''t log minutes for a future day.';
   end if;
   if new.read_on < v_event.starts_on or new.read_on > v_event.ends_on then
-    raise exception 'That day is outside the read-a-thon (% to %).', v_event.starts_on, v_event.ends_on;
+    raise exception 'That day is outside the read-a-thon (% to %).',
+      to_char(v_event.starts_on, 'FMMonth FMDD'), to_char(v_event.ends_on, 'FMMonth FMDD');
   end if;
   if v_today > v_event.ends_on + v_event.edit_grace_days
-     and not private.is_school_admin(v_student.school_id) then
+     and not (v_trusted or private.is_school_admin(v_student.school_id)) then
     raise exception 'The read-a-thon is closed for changes.';
   end if;
   if new.minutes > v_event.daily_cap_minutes then
     raise exception 'One entry can''t be more than % minutes.', v_event.daily_cap_minutes;
   end if;
 
-  -- One writer at a time per child and day, so two entries cannot both slip under the cap.
-  perform pg_advisory_xact_lock(hashtextextended(new.student_id::text || new.read_on::text, 0));
+  -- One writer at a time per child and day, so two entries cannot both slip under the cap. This
+  -- relies on READ COMMITTED (the API default): the sum below sees rows committed while waiting.
+  perform pg_advisory_xact_lock(4242, hashtext(new.student_id::text || new.read_on::text));
   select coalesce(sum(minutes), 0) into v_day_total from public.reading_logs
     where student_id = new.student_id and read_on = new.read_on
       and (tg_op = 'INSERT' or id <> old.id);
   if v_day_total + new.minutes > v_event.daily_cap_minutes then
     raise exception 'That would put % over % minutes for %.',
-      v_student.first_name, v_event.daily_cap_minutes, new.read_on;
+      v_student.first_name, v_event.daily_cap_minutes, to_char(new.read_on, 'FMMonth FMDD');
   end if;
 
   return new;
 end $$;
 
-create trigger check_log before insert or update on public.reading_logs
-  for each row execute function private.check_reading_log();
+-- Only on the columns people edit, so a cascade (an account deleted, setting logged_by to null)
+-- does not run the checks.
+create trigger check_log before insert or update of student_id, read_on, minutes, class_session_id
+  on public.reading_logs for each row execute function private.check_reading_log();
 
 -- Deleting an entry or a class session follows the same edit window.
 create function private.check_edit_window() returns trigger
@@ -387,7 +422,10 @@ language plpgsql security definer set search_path = '' as $$
 declare
   v_event public.events%rowtype;
 begin
-  if private.is_school_admin(old.school_id) then
+  -- Trusted server-side callers (auth.uid() is null) and admins may always delete; that is how
+  -- child data is removed after the event (spec A13). If the event row is already gone (a
+  -- cascade from deleting it, which only an admin can do), there is no window to check.
+  if auth.uid() is null or private.is_school_admin(old.school_id) then
     return old;
   end if;
   if tg_table_name = 'reading_logs' then
@@ -433,19 +471,32 @@ revoke all on public.schools, public.profiles, public.district_admins, public.sc
   public.events, public.classes, public.class_teachers, public.class_codes, public.students,
   public.parent_links, public.class_sessions, public.reading_logs from anon, authenticated;
 
-grant select, insert, update, delete on public.schools to authenticated;
+-- Writes name their columns, so a client can never set id, school_id, created_at or logged_by.
+grant select, delete on public.schools to authenticated;
+grant insert (name, slug, timezone), update (name, slug, timezone) on public.schools to authenticated;
 grant select on public.profiles to authenticated;
 grant update (display_name) on public.profiles to authenticated;
 grant select on public.district_admins to authenticated;
-grant select, insert, delete on public.school_staff to authenticated;
-grant select, insert, update, delete on public.events to authenticated;
-grant select, insert, update, delete on public.classes to authenticated;
-grant select, insert, delete on public.class_teachers to authenticated;
-grant select, update (code) on public.class_codes to authenticated;
-grant select, insert, update, delete on public.students to authenticated;
+grant select, delete on public.school_staff to authenticated;
+grant insert (school_id, user_id, role) on public.school_staff to authenticated;
+grant select, delete on public.events to authenticated;
+grant insert (school_id, name, starts_on, ends_on, default_goal_minutes, daily_cap_minutes, edit_grace_days)
+  on public.events to authenticated;
+grant update (name, starts_on, ends_on, default_goal_minutes, daily_cap_minutes, edit_grace_days)
+  on public.events to authenticated;
+grant select, delete on public.classes to authenticated;
+grant insert (event_id, name, grade), update (event_id, name, grade) on public.classes to authenticated;
+grant select, delete on public.class_teachers to authenticated;
+grant insert (class_id, user_id) on public.class_teachers to authenticated;
+grant select on public.class_codes to authenticated;
+grant select, delete on public.students to authenticated;
+grant insert (class_id, first_name, last_name, grade, goal_minutes, hide_from_leaderboards, active),
+  update (class_id, first_name, last_name, grade, goal_minutes, hide_from_leaderboards, active)
+  on public.students to authenticated;
 grant select, update (status), delete on public.parent_links to authenticated;
 grant select, delete on public.class_sessions to authenticated;
-grant select, insert, update (read_on, minutes), delete on public.reading_logs to authenticated;
+grant select, insert (student_id, read_on, minutes), update (read_on, minutes), delete
+  on public.reading_logs to authenticated;
 
 -- schools
 create policy schools_select on public.schools for select to authenticated
@@ -510,11 +561,10 @@ create policy class_teachers_insert on public.class_teachers for insert to authe
 create policy class_teachers_delete on public.class_teachers for delete to authenticated
   using (private.is_school_admin(school_id));
 
--- class_codes: staff only, never parents.
+-- class_codes: staff only, never parents. Codes are only ever generated by the database
+-- (regenerate_class_code), so nobody can probe for another school's code by choosing one.
 create policy class_codes_select on public.class_codes for select to authenticated
   using (private.is_school_admin(school_id) or private.teaches_class(class_id));
-create policy class_codes_update on public.class_codes for update to authenticated
-  using (private.is_school_admin(school_id)) with check (private.is_school_admin(school_id));
 
 -- students
 create policy students_select on public.students for select to authenticated
@@ -556,8 +606,11 @@ create policy reading_logs_update on public.reading_logs for update to authentic
   with check (
     class_session_id is null
     and (private.is_parent_of(student_id) or private.teaches_student(student_id) or private.is_school_admin(school_id)));
+-- Parents delete their own home entries; a teacher-session entry is removed by its teacher or an
+-- admin, so a session's entries always match what the teacher logged.
 create policy reading_logs_delete on public.reading_logs for delete to authenticated
-  using (private.is_parent_of(student_id) or private.teaches_student(student_id) or private.is_school_admin(school_id));
+  using ((class_session_id is null and private.is_parent_of(student_id))
+         or private.teaches_student(student_id) or private.is_school_admin(school_id));
 
 -- ---------------------------------------------------------------------------------------------
 -- Functions the app calls (exposed as RPC). Each checks the caller itself.
@@ -579,7 +632,9 @@ begin
     raise exception 'A goal must be between 1 and 100000 minutes.';
   end if;
   update public.students
-     set goal_minutes = p_goal_minutes, hide_from_leaderboards = coalesce(p_hide_from_leaderboards, false)
+     set goal_minutes = p_goal_minutes,
+         -- null means "leave as is", so saving only a goal never un-hides a child
+         hide_from_leaderboards = coalesce(p_hide_from_leaderboards, hide_from_leaderboards)
    where id = p_student;
 end $$;
 
@@ -612,12 +667,15 @@ begin
                                where s.id = t.id and s.class_id = p_class and s.active)) then
     raise exception 'Every child must be on this class''s roster.';
   end if;
+  if p_read_on is null then
+    raise exception 'Pick the day the session happened.';
+  end if;
   if p_minutes is null or p_minutes < 1 or p_minutes > v_cap then
     raise exception 'A session must be between 1 and % minutes.', v_cap;
   end if;
 
   -- Lock each child's day before checking, in a fixed order so two sessions cannot deadlock.
-  perform pg_advisory_xact_lock(hashtextextended(t.id::text || p_read_on::text, 0))
+  perform pg_advisory_xact_lock(4242, hashtext(t.id::text || p_read_on::text))
     from unnest(v_ids) as t(id) order by t.id;
   select string_agg(s.first_name, ', ' order by s.first_name) into v_over
     from public.students s
@@ -626,7 +684,7 @@ begin
                     where r.student_id = s.id and r.read_on = p_read_on), 0) + p_minutes > v_cap;
   if v_over is not null then
     raise exception 'This session would put % over % minutes for %. Untick them and try again.',
-      v_over, v_cap, p_read_on;
+      v_over, v_cap, to_char(p_read_on, 'FMMonth FMDD');
   end if;
 
   insert into public.class_sessions (class_id, read_on, minutes, logged_by)
@@ -637,6 +695,31 @@ begin
   return v_session;
 end $$;
 
+-- An admin gets a fresh code for a class (for example after one was shared too widely).
+create function public.regenerate_class_code(p_class uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_school uuid;
+  v_code text;
+begin
+  select school_id into v_school from public.classes where id = p_class;
+  if v_school is null or not private.is_school_admin(v_school) then
+    raise exception 'Only the school admin can change a class code.';
+  end if;
+  for attempt in 1..10 loop
+    begin
+      v_code := private.new_class_code();
+      update public.class_codes set code = v_code where class_id = p_class;
+      return v_code;
+    exception when unique_violation then
+      -- try another code
+    end;
+  end loop;
+  raise exception 'Could not create a unique class code. Please try again.';
+end $$;
+
+revoke all on function public.regenerate_class_code(uuid) from public, anon;
+grant execute on function public.regenerate_class_code(uuid) to authenticated;
 revoke all on function public.set_student_preferences(uuid, integer, boolean) from public, anon;
 revoke all on function public.log_class_session(uuid, date, integer, uuid[]) from public, anon;
 grant execute on function public.set_student_preferences(uuid, integer, boolean) to authenticated;

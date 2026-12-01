@@ -24,4 +24,5 @@ npm run typecheck && npm run lint && npm test
 - `/ship` to review, merge and release
 
 Every code change needs a passing `code-reviewer` review before it merges. Turn on branch
-protection for `main` with **Checks** and **Code review gate** as required status checks.
+protection for `main` with **Checks**, **Database** and **Code review gate** as required status
+checks.

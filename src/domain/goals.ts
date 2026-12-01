@@ -37,7 +37,7 @@ export function goalProgress(input: {
   }
 
   const minutesRemaining = Math.max(goalMinutes - minutesRead, 0)
-  const percent = Math.min(Math.floor((minutesRead / goalMinutes) * 100), 100)
+  const percent = Math.min(Math.floor((minutesRead * 100) / goalMinutes), 100)
 
   // Before the event, every day of it is still ahead.
   const from = daysBetween(input.startsOn, input.today) > 0 ? input.today : input.startsOn

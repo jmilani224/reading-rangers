@@ -17,6 +17,12 @@ describe('goalProgress', () => {
     expect(p).toMatchObject({ percent: 66, minutesRemaining: 200, daysLeft: 10, minutesPerDayNeeded: 20 })
   })
 
+  it('rounds percent down without floating-point slips', () => {
+    // 29 / 100 * 100 is 28.999... in floating point; the answer must still be 29.
+    expect(goalProgress({ goalMinutes: 100, minutesRead: 29, today: '2027-04-10', ...april }).percent).toBe(29)
+    expect(goalProgress({ goalMinutes: 600, minutesRead: 174, today: '2027-04-10', ...april }).percent).toBe(29)
+  })
+
   it('rounds minutes a day up, so following it always reaches the goal', () => {
     const p = goalProgress({ goalMinutes: 600, minutesRead: 599, today: '2027-04-29', ...april })
     expect(p.minutesPerDayNeeded).toBe(1)
