@@ -8,7 +8,7 @@ Event starts **April 2027**.
 
 - **2026-12-01**: Back after a break. **#2** is IN_PROGRESS: the repo side (build guard, security
   headers, `docs/DEPLOY.md`, `/ship` Step 7) is done; Joel bought `reading-rangers.app` and is connecting
-  Pages. **#4** spec is being written on stated assumptions while the PTA has not replied. Payments
+  Pages. **#4** spec is written on stated assumptions (the PTA has not replied) and awaits Joel's approval. Payments
   (#9, #10) are **paused** by Joel's call: build the rest of the app first.
 
 ## Before launch

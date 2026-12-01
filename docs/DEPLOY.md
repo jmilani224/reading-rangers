@@ -23,13 +23,13 @@ build guard below.
 4. **Custom domain** (Custom domains → Set up a domain): add `reading-rangers.app`. The domain is
    on Cloudflare Registrar, so the DNS record and certificate are created automatically. `.app`
    domains only work over HTTPS, which Pages provides.
-5. In **Supabase → Authentication → URL Configuration**, set the Site URL to `https://reading-rangers.app` and
+5. In **Supabase → Authentication → URL Configuration**, set the Site URL to `https://reading-rangers.app`, add `https://reading-rangers.app/**` to the redirect URLs, and
    add `https://*.<pages-project>.pages.dev/**` to the redirect URLs so sign-in links work on
    previews (needed from #5).
 6. **Previews and real data.** Preview URLs are public, and with the same variables they talk to
-   the production database. RLS still limits what any code can read, but until a separate dev
-   Supabase project exists (see the #4 spec), either point the Preview variables at the dev project
-   or protect previews with Cloudflare Access (free for small teams).
+   the production database. RLS still limits what any code can read. Protect previews with
+   Cloudflare Access (free for small teams) now, and switch the Preview variables to the dev
+   Supabase project once it exists (see the #4 spec).
 
 ## What protects a deploy
 
