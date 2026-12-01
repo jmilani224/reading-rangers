@@ -32,8 +32,9 @@ read-a-thon.com, which took $3k of last year's $10k.
     path to React Native if an iPhone app is ever wanted.
   - Rejected: Next.js (adds a server to run and secure; Vercel's free Hobby plan is non-commercial),
     SvelteKit (fewer libraries), Fly.io hosting (runs and bills a server we do not need).
-- **Hosting**: Cloudflare Pages free tier (allows commercial use), deploying from GitHub on merge
-  to `main`. Joel has a Cloudflare account. Setup, domain and the `/ship` deploy step are backlog #2.
+- **Hosting**: Cloudflare free tier (allows commercial use), a Worker with static assets built by
+  Workers Builds at https://reading-rangers.app, deploying from GitHub on merge
+  to `main`. Setup and checks: `docs/DEPLOY.md`.
 - **Payments**: Zeffy is the leading choice (free to nonprofits, API + webhook), pending a test that
   a student-name field comes through. Stripe is the fallback.
 - **Email**: transactional email for sign-in and reminders; provider not chosen yet.
