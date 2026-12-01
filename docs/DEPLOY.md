@@ -41,7 +41,8 @@ build guard below.
    production database. RLS still limits what any code can read. Until previews have their own
    database (Joel chose a free dev Supabase project on 2026-12-01; wiring previews to it is part of
    the #4 build), protect preview
-   URLs with Cloudflare Access (free for small teams) or turn off preview URLs.
+   URLs with Cloudflare Access (free for small teams), or turn off preview URLs by setting
+   `"preview_urls": false` in `wrangler.jsonc` (a dashboard toggle is undone by the next deploy).
 
 ## What protects a deploy
 

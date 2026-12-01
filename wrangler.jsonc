@@ -11,8 +11,8 @@
   // No "routes": the reading-rangers.app custom domain is managed in the dashboard, and wrangler
   // leaves it alone when no routes are listed. Listing one would make this file the only source
   // of custom domains (dashboard-added ones would be removed on deploy).
-  // Set explicitly so deploys never flip them: the workers.dev address stays on (as Cloudflare's
-  // setup left it), and preview builds get their own preview URL.
+  // Set explicitly so deploys never flip them: the workers.dev address on (assumed to match
+  // Cloudflare's setup; unverified), and preview builds get their own preview URL.
   "workers_dev": true,
   "preview_urls": true,
   // Required by `wrangler preview` (non-production branch builds). Empty is fine.
