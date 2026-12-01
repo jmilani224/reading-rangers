@@ -1,0 +1,45 @@
+# Deploying to Cloudflare Pages
+
+The app is a static Vite build hosted on Cloudflare Pages (free plan, commercial use allowed).
+Pages builds from GitHub: every merge to `main` deploys production, and every pull request gets a
+preview URL.
+
+## One-time setup (Joel, in the Cloudflare dashboard)
+
+1. **Workers & Pages → Create → Pages → Connect to Git**, pick `jmilani224/reading-rangers`.
+2. Build settings:
+   - Framework preset: **None** (or Vite)
+   - Production branch: `main`
+   - Build command: `npm run build`
+   - Build output directory: `dist`
+   - Node version comes from `.node-version` (22).
+3. **Environment variables** (Settings → Variables and Secrets), for both Production and Preview:
+   - `VITE_SUPABASE_URL`: the project URL from Supabase → Project Settings → API
+   - `VITE_SUPABASE_ANON_KEY`: the **anon / publishable** key from the same page
+   - Never the `service_role` or `sb_secret_` key. The build refuses one (see below).
+   - Use plain text variables. Both values end up in the page anyway; RLS protects the data.
+4. **Custom domain** (Custom domains → Set up a domain). With the domain bought through
+   Cloudflare Registrar or its nameservers on Cloudflare, the DNS record and certificate are
+   created automatically.
+5. In **Supabase → Authentication → URL Configuration**, set the Site URL to the custom domain and
+   add `https://*.<pages-project>.pages.dev/**` to the redirect URLs so sign-in links work on
+   previews (needed from #5).
+
+## What protects a deploy
+
+- `vite.config.ts` fails the build on Pages (`CF_PAGES` is set) when either Supabase setting is
+  missing or the key is a secret key, so a broken config never goes live.
+- `public/_headers` sets a Content Security Policy that only allows this site and `*.supabase.co`,
+  blocks framing, and caches the fingerprinted `/assets/*` files for a year.
+- Pages serves `index.html` for unknown paths (there is no top-level `404.html`), so app routes
+  work on reload without a redirects file.
+
+## Checking a deploy
+
+A green tick is not evidence. After a merge:
+
+1. Cloudflare dashboard → the project → Deployments: the latest production deployment shows the
+   merged commit's sha and status Success.
+2. Load the site on a phone-width window. The home page renders with no "Setup problem" message.
+3. In the browser's developer tools, the Network tab shows no blocked (CSP) requests and the
+   response for `/` carries the `Content-Security-Policy` header.

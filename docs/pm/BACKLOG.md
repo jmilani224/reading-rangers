@@ -6,13 +6,15 @@ Event starts **April 2027**.
 
 ## Now
 
-- **2026-11-10**: #3 app skeleton merged (PR #4). Next up is **#2** (Cloudflare Pages, domain,
-  and the build-time secret-key check), then #5 (email sign-in). #4's spec can be drafted in parallel.
+- **2026-12-01**: Back after a break. **#2** is IN_PROGRESS: the repo side (build guard, security
+  headers, `docs/DEPLOY.md`, `/ship` Step 7) is done; Joel is choosing the domain and connecting
+  Pages. **#4** spec is being written on stated assumptions while the PTA has not replied. Payments
+  (#9, #10) are **paused** by Joel's call: build the rest of the app first.
 
 ## Before launch
 
 ### Foundations
-- **#2** Set up Cloudflare Pages and the domain, and wire deploys into `/ship` Step 7 · Process · P0
+- **#2** Set up Cloudflare Pages and the domain, and wire deploys into `/ship` Step 7 · Process · P0 · IN_PROGRESS (waiting on Joel: domain, Pages project)
 - **#4** Data model and RLS: schools, classes, students, parent links, reading logs, donations · Feature · P0 · SPEC_NEEDED
 - **#5** Email sign-in with Supabase Auth (Google/Apple later) · Feature · P1
 
@@ -22,8 +24,8 @@ Event starts **April 2027**.
 - **#8** Teacher sessions count toward student goals · Feature · P2 · Blocked by: #7
 
 ### Donations
-- **#9** Test Zeffy: does a student-name custom field come through the API/webhook? · Open Question · P0
-- **#10** Donation flow and payment webhook (Zeffy, or Stripe fallback) · Feature · P1 · SPEC_NEEDED · Blocked by: #9, #4
+- **#9** Test Zeffy: does a student-name custom field come through the API/webhook? · Open Question · P0 · PAUSED (2026-12-01)
+- **#10** Donation flow and payment webhook (Zeffy, or Stripe fallback) · Feature · P1 · SPEC_NEEDED · PAUSED (2026-12-01) · Blocked by: #9, #4
 
 ### Leaderboards and comms
 - **#11** Leaderboards (signed-in only): readers by class/grade/school, donations by class/grade · Feature · P1 · SPEC_NEEDED · Blocked by: #7, #10
