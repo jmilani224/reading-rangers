@@ -13,7 +13,7 @@ Event starts **April 2027**.
 ## Before launch
 
 ### Foundations
-- **#4** Data model and RLS: schools, classes, students, parent links, reading logs (donations moved to #10) · Feature · P0 · SPEC_APPROVED ([spec](specs/data-model.md))
+- **#4** Data model and RLS: schools, classes, students, parent links, reading logs (donations moved to #10) · Feature · P0 · IN_PROGRESS ([spec](specs/data-model.md))
 - **#5** Email sign-in with Supabase Auth (Google/Apple later) · Feature · P1
 
 ### Families and reading
