@@ -1,6 +1,7 @@
 # Deploying to Cloudflare Pages
 
-The app is a static Vite build hosted on Cloudflare Pages (free plan, commercial use allowed).
+The app is a static Vite build hosted on Cloudflare Pages (free plan, commercial use allowed), at
+**https://reading-rangers.app** (bought on Cloudflare Registrar, 2026-12-01).
 Pages builds from GitHub: every merge to `main` deploys production, and every push to another
 branch gets a preview URL. **Deploy only through Git.** A manual `wrangler pages deploy` skips the
 build guard below.
@@ -19,10 +20,10 @@ build guard below.
    - `VITE_SUPABASE_ANON_KEY`: the **anon / publishable** key from the same page
    - Never the `service_role` or `sb_secret_` key, under any name. The build refuses one (see below).
    - Use plain text variables. Both values end up in the page anyway; RLS protects the data.
-4. **Custom domain** (Custom domains → Set up a domain). With the domain bought through
-   Cloudflare Registrar or its nameservers on Cloudflare, the DNS record and certificate are
-   created automatically.
-5. In **Supabase → Authentication → URL Configuration**, set the Site URL to the custom domain and
+4. **Custom domain** (Custom domains → Set up a domain): add `reading-rangers.app`. The domain is
+   on Cloudflare Registrar, so the DNS record and certificate are created automatically. `.app`
+   domains only work over HTTPS, which Pages provides.
+5. In **Supabase → Authentication → URL Configuration**, set the Site URL to `https://reading-rangers.app` and
    add `https://*.<pages-project>.pages.dev/**` to the redirect URLs so sign-in links work on
    previews (needed from #5).
 6. **Previews and real data.** Preview URLs are public, and with the same variables they talk to

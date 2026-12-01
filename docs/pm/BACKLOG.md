@@ -7,14 +7,14 @@ Event starts **April 2027**.
 ## Now
 
 - **2026-12-01**: Back after a break. **#2** is IN_PROGRESS: the repo side (build guard, security
-  headers, `docs/DEPLOY.md`, `/ship` Step 7) is done; Joel is choosing the domain and connecting
+  headers, `docs/DEPLOY.md`, `/ship` Step 7) is done; Joel bought `reading-rangers.app` and is connecting
   Pages. **#4** spec is being written on stated assumptions while the PTA has not replied. Payments
   (#9, #10) are **paused** by Joel's call: build the rest of the app first.
 
 ## Before launch
 
 ### Foundations
-- **#2** Set up Cloudflare Pages and the domain, and wire deploys into `/ship` Step 7 · Process · P0 · IN_PROGRESS (waiting on Joel: domain, Pages project)
+- **#2** Set up Cloudflare Pages and the domain, and wire deploys into `/ship` Step 7 · Process · P0 · IN_PROGRESS (domain bought: reading-rangers.app; waiting on Joel: Pages project)
 - **#4** Data model and RLS: schools, classes, students, parent links, reading logs (donations moved to #10) · Feature · P0 · SPEC_WRITTEN ([spec](specs/data-model.md))
 - **#5** Email sign-in with Supabase Auth (Google/Apple later) · Feature · P1
 
