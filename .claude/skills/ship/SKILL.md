@@ -130,10 +130,14 @@ migrations (new tables, new nullable columns) may go first.
 
 ## Step 7: Deploy and verify
 
-**Hosting is not chosen yet** (backlog). Until it is, there is no deploy step: the release ends at
-the merge and any migration. When hosting is chosen, replace this section with the exact deploy
-trigger, where to read its result, and a smoke check (load the home page, sign in, read one
-class's leaderboard as a test parent).
+Hosting is **Cloudflare Pages**, building from GitHub (setup and details: `docs/DEPLOY.md`). The
+merge to `main` is the deploy trigger; there is no command to run. After the merge:
+
+1. Ask Joel to confirm, or read in the Cloudflare dashboard, that the latest production deployment
+   shows the merged sha with status Success. A failed build usually means a missing Supabase
+   setting (the build stops on purpose).
+2. Load the production URL and check the change itself, plus the home page with no setup error.
+3. Once sign-in exists (#5): sign in as a test parent and read one class's leaderboard.
 
 Whatever the host: a green tick is not evidence. Read the log lines that say the new commit is
 live, and load the page.

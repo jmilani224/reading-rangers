@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readSupabaseConfig } from './env.ts'
+import { findSecretViteSettings, readSupabaseConfig } from './env.ts'
 
 const good = {
   VITE_SUPABASE_URL: 'https://abc.supabase.co',
@@ -49,5 +49,23 @@ describe('readSupabaseConfig', () => {
       ['eyJhbGciOiJIUzI1NiJ9', btoa(JSON.stringify({ role })).replace(/=+$/, ''), 'sig'].join('.')
     expect(readSupabaseConfig({ ...good, VITE_SUPABASE_ANON_KEY: jwt('service_role') }).ok).toBe(false)
     expect(readSupabaseConfig({ ...good, VITE_SUPABASE_ANON_KEY: jwt('anon') }).ok).toBe(true)
+  })
+})
+
+describe('findSecretViteSettings', () => {
+  it('names every VITE_ setting that holds a secret key, under any name', () => {
+    const serviceJwt = ['eyJhbGciOiJIUzI1NiJ9', btoa(JSON.stringify({ role: 'service_role' })).replace(/=+$/, ''), 'sig'].join('.')
+    expect(
+      findSecretViteSettings({
+        ...good,
+        VITE_SUPABASE_SERVICE_ROLE_KEY: serviceJwt,
+        VITE_OTHER: ' sb_secret_abc ',
+        SUPABASE_SECRET: 'sb_secret_server_only',
+      }),
+    ).toEqual(['VITE_OTHER', 'VITE_SUPABASE_SERVICE_ROLE_KEY'])
+  })
+
+  it('finds nothing in a normal config', () => {
+    expect(findSecretViteSettings(good)).toEqual([])
   })
 })

@@ -1,0 +1,15 @@
+# Cloudflare Pages response headers (https://developers.cloudflare.com/pages/configuration/headers/).
+# The app talks only to itself and to Supabase. If a new origin is needed (fonts, analytics, a
+# payment widget, Supabase Storage images), add it to the matching CSP directive here, in the same
+# PR. connect-src allows any *.supabase.co project; narrow it to our project's host once it exists.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Strict-Transport-Security: max-age=31536000
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+
+# Vite fingerprints everything under /assets, so it can be cached for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
