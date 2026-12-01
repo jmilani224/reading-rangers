@@ -3,7 +3,8 @@
 The app is a static Vite build hosted on Cloudflare as a **Worker with static assets**, built by
 **Workers Builds** from GitHub (free plan, commercial use allowed). Joel set it up this way on
 2026-12-01 rather than as a Pages project. The Worker's settings (assets folder, single-page-app
-fallback, custom domain, previews) are in `wrangler.jsonc`. It is live at
+fallback, workers.dev and preview URLs, previews) are in `wrangler.jsonc`; the custom domain is
+managed in the dashboard. It is live at
 **https://reading-rangers.app** (bought on Cloudflare Registrar, 2026-12-01).
 Cloudflare builds from GitHub: every merge to `main` deploys production, and every push to another
 branch gets a preview build (its result shows as the "Workers Builds" check on the PR; the log is
@@ -19,8 +20,9 @@ build guard below.
    - Deploy command: `npx wrangler deploy`; non-production branches run `npx wrangler preview`,
      which needs the `previews` block in `wrangler.jsonc` (without it, preview builds fail after
      a successful build with "missing a `previews` block").
-   - Everything else (the `dist` assets folder, the single-page-app fallback, the
-     `reading-rangers.app` custom domain) comes from `wrangler.jsonc`.
+   - Everything else (the `dist` assets folder, the single-page-app fallback, `workers_dev` and
+     `preview_urls` both on) comes from `wrangler.jsonc`. It lists no `routes` on purpose: with
+     none, deploys leave the dashboard's custom domains alone.
    - Node version comes from `.node-version` (22).
 3. **Build variables** (the Worker's Settings → Build → Variables and secrets; these are read at
    build time, which is what Vite needs). They apply to every branch's build:

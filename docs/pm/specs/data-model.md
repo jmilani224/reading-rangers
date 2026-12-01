@@ -145,7 +145,6 @@ Each test sets the JWT claims for one user and checks:
 
 **Decided 2026-12-01: option 1**, a free-plan dev Supabase project (Joel).
 
-
 Migrations should be tried somewhere other than production first. Options:
 
 1. **A second Supabase project for development on a free-plan organization** ($0; it pauses after
