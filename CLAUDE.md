@@ -88,9 +88,9 @@ read-a-thon.com, which took $3k of last year's $10k.
 
 | Path | Responsibility |
 |------|----------------|
-| `supabase/migrations/` | Schema, RLS policies, database functions (from #4) |
+| `supabase/migrations/` | Schema, RLS policies, database functions, and the rules that guard data (rule 6), from #4 |
 | `supabase/functions/` | Webhooks (payments), scheduled emails |
-| `src/domain/` | Pure business rules and constants, each with a `*.test.ts` beside it |
+| `src/domain/` | Display math (goal progress, minutes still needed) and constants, each with a `*.test.ts` beside it |
 | `src/lib/` | Plumbing: env parsing (`env.ts`), the one Supabase client (`getSupabase()` in `supabase.ts`) |
 | `src/App.tsx`, pages, components | Display and interaction only |
 

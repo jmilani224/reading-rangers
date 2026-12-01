@@ -47,7 +47,7 @@ Event starts **April 2027**.
 
 ## Recently completed
 
-- 2026-12-01 · #2 Cloudflare Pages and the reading-rangers.app domain, build guard, security headers, `/ship` deploy check (PR #6)
+- 2026-12-01 · #2 Cloudflare hosting (Workers Builds) and the reading-rangers.app domain, build guard, security headers, `/ship` deploy check (PR #6)
 - 2026-11-10 · #3 App skeleton: Vite + React + TypeScript, supabase-js, oxlint, Vitest, CI build (PR #4)
 - 2026-11-10 · #1 Frontend stack chosen: Vite + React + TypeScript SPA on Cloudflare Pages, supabase-js with RLS (see CLAUDE.md "Stack")
 - 2026-11-10 · Repo scaffolding: `/pm`, `/ship`, code-reviewer, rls-auditor, review gate, backlog

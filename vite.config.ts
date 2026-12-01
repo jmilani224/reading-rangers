@@ -14,11 +14,11 @@ export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd(), 'VITE_')
     const secrets = findSecretViteSettings(env)
     if (secrets.length > 0) {
-      throw new Error(`Cloudflare Pages build stopped: ${secrets.join(', ')} holds a secret key. Remove it.`)
+      throw new Error(`Cloudflare build stopped: ${secrets.join(', ')} holds a secret key. Remove it.`)
     }
     const config = readSupabaseConfig(env)
     if (!config.ok) {
-      throw new Error(`Cloudflare Pages build stopped: ${config.error}`)
+      throw new Error(`Cloudflare build stopped: ${config.error}`)
     }
   }
 
