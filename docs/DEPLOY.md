@@ -2,8 +2,8 @@
 
 The app is a static Vite build hosted on Cloudflare as a **Worker with static assets**, built by
 **Workers Builds** from GitHub (free plan, commercial use allowed). Joel set it up this way on
-2026-12-01 rather than as a Pages project. Its deploy settings live in the dashboard (no wrangler
-config is committed yet). It is live at
+2026-12-01 rather than as a Pages project. The Worker's settings (assets folder, single-page-app
+fallback, custom domain, previews) are in `wrangler.jsonc`. It is live at
 **https://reading-rangers.app** (bought on Cloudflare Registrar, 2026-12-01).
 Cloudflare builds from GitHub: every merge to `main` deploys production, and every push to another
 branch gets a preview build (its result shows as the "Workers Builds" check on the PR; the log is
@@ -16,11 +16,11 @@ build guard below.
 2. Build settings (Settings → Build), as Workers Builds names them:
    - Production branch: `main`
    - Build command: `npm run build`
-   - Deploy command: `npx wrangler deploy` (the default); non-production branches use
-     `npx wrangler versions upload` (the default)
-   - The static assets folder is `dist`, and unknown paths must fall back to `index.html`
-     (single-page app). Both are set by Cloudflare's setup today; a committed `wrangler.jsonc`
-     would make that reviewable (follow-up).
+   - Deploy command: `npx wrangler deploy`; non-production branches run `npx wrangler preview`,
+     which needs the `previews` block in `wrangler.jsonc` (without it, preview builds fail after
+     a successful build with "missing a `previews` block").
+   - Everything else (the `dist` assets folder, the single-page-app fallback, the
+     `reading-rangers.app` custom domain) comes from `wrangler.jsonc`.
    - Node version comes from `.node-version` (22).
 3. **Build variables** (the Worker's Settings → Build → Variables and secrets; these are read at
    build time, which is what Vite needs). They apply to every branch's build:
@@ -37,7 +37,8 @@ build guard below.
    dashboard and add its pattern too if sign-in should work on previews.
 6. **Previews and real data.** Preview builds use the same build variables, so they talk to the
    production database. RLS still limits what any code can read. Until previews have their own
-   database (decide during the #4 build, now that a free dev project is chosen), protect preview
+   database (Joel chose a free dev Supabase project on 2026-12-01; wiring previews to it is part of
+   the #4 build), protect preview
    URLs with Cloudflare Access (free for small teams) or turn off preview URLs.
 
 ## What protects a deploy
