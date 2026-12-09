@@ -12,7 +12,7 @@ _Last updated: 2026-12-01_
 - Hosting (#2): live at https://reading-rangers.app (Cloudflare Workers Builds from `main`).
 - Database schema (#4): schools, staff, events, classes with join codes, students, parent links,
   reading logs and teacher class sessions, with RLS so each adult sees only their own children,
-  class or school. Not yet applied to the production project, and no screens use it yet.
+  class or school. Applied to the Supabase project on 2026-12-09; no screens use it yet.
 - Project workflow: `/pm`, `/ship`, `/designer`, the code-reviewer and rls-auditor agents, the
   review gate (stop hook and CI job), and the backlog.
 
