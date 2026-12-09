@@ -98,5 +98,6 @@ read-a-thon.com, which took $3k of last year's $10k.
 
 Checks: `npm run typecheck`, `npm run lint` (oxlint, warnings fail), `npm test` (Vitest),
 `npm run build`. CI runs all four. Browser settings are `VITE_SUPABASE_URL` and
-`VITE_SUPABASE_ANON_KEY` (see `.env.example`); never give a secret a `VITE_` name, because Vite
-bundles those into the page.
+`VITE_SUPABASE_ANON_KEY` (see `.env.example`). Their production values are committed in
+`.env.production` because both are public (decided 2026-12-09); never put a secret there or give
+one a `VITE_` name, because Vite bundles those into the page.

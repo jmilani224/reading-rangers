@@ -24,14 +24,16 @@ build guard below.
      `preview_urls` both on) comes from `wrangler.jsonc`. It lists no `routes` on purpose: with
      none, deploys leave the dashboard's custom domains alone.
    - Node version comes from `.node-version` (22).
-3. **Build variables** (the Worker's Settings → Build → Variables and secrets; these are read at
-   build time, which is what Vite needs). Set them for **both** the production branch and
-   non-production branches, with the same values; a preview build without them stops at the
-   build guard ("missing VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY"):
-   - `VITE_SUPABASE_URL`: the project URL from Supabase → Project Settings → API
-   - `VITE_SUPABASE_ANON_KEY`: the **anon / publishable** key from the same page
-   - Never the `service_role` or `sb_secret_` key, under any name. The build refuses one (see below).
-   - Use plain text variables. Both values end up in the page anyway; RLS protects the data.
+3. **Build settings come from the repo.** `.env.production` (committed, decided 2026-12-09) holds
+   `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the **publishable** key), so every Cloudflare
+   build, production and previews, gets them without dashboard variables. Both values end up in
+   the page anyway; RLS protects the data. Dashboard build variables (Settings → Build →
+   Variables and secrets) are optional and win over the file if set; a preview branch copies the
+   Previews Base variables only when its preview is first created, which is why the file is
+   simpler. A build with neither stops at the build guard ("missing VITE_SUPABASE_URL and
+   VITE_SUPABASE_ANON_KEY").
+   - Never the `service_role` or `sb_secret_` key, in the file or under any `VITE_` name. The
+     build refuses one (see below).
 4. **Custom domain** (Custom domains → Set up a domain): add `reading-rangers.app`. The domain is
    on Cloudflare Registrar, so the DNS record and certificate are created automatically. `.app`
    domains only work over HTTPS, which Cloudflare provides.
@@ -40,8 +42,8 @@ build guard below.
    Previews are served from a `*.workers.dev` address; copy one real preview URL from the
    dashboard and add its pattern too if sign-in should work on previews.
 6. **One Supabase project for everything (until #17).** Production and preview builds use the
-   same free-plan Supabase project (decided 2026-12-09), so the non-production build variables
-   hold the same two values as production. That is safe only while the database has no real
+   same free-plan Supabase project (decided 2026-12-09), so preview builds use the same two values
+   from `.env.production`. That is safe only while the database has no real
    family data. Before real families sign up (#17, Supabase Pro), either give previews their own
    database or protect preview URLs with Cloudflare Access (free for small teams), or turn them
    off by setting `"preview_urls": false` in `wrangler.jsonc` (a dashboard toggle is undone by the
