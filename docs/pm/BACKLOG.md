@@ -11,30 +11,29 @@ Event starts **April 2027**.
   #10) are **paused** by Joel's call: build the rest of the app first.
 - **2026-12-09**: Joel: run on **one free-plan Supabase project** until close to launch (production
   and previews share it; no separate dev project). Supabase Pro is now #17, due before real family
-  data arrives. PR #8 merged; the #4 build is in review on branch `claude/data-model-4`.
+  data arrives. #4 shipped (PR #10) and its migration is applied.
 
 ## Before launch
 
 ### Foundations
-- **#4** Data model and RLS: schools, classes, students, parent links, reading logs (donations moved to #10) · Feature · P0 · IN_PROGRESS ([spec](specs/data-model.md))
 - **#5** Email sign-in with Supabase Auth (Google/Apple later) · Feature · P1
 - **#17** Move Supabase to Pro ($25/month) and separate previews from real data, before real family data arrives · Tech Debt · P0 · Due before: #13 loads a real roster
 
 ### Families and reading
-- **#6** Class codes link parents to their children · Feature · P1 · SPEC_NEEDED · Blocked by: #4
-- **#7** Log reading minutes, goals and progress · Feature · P1 · SPEC_NEEDED · Blocked by: #4
+- **#6** Class codes link parents to their children · Feature · P1 · SPEC_NEEDED
+- **#7** Log reading minutes, goals and progress · Feature · P1 · SPEC_NEEDED
 - **#8** Teacher sessions count toward student goals · Feature · P2 · Blocked by: #7
 
 ### Donations
 - **#9** Test Zeffy: does a student-name custom field come through the API/webhook? · Open Question · P0 · PAUSED (2026-12-01)
-- **#10** Donation flow and payment webhook (Zeffy, or Stripe fallback) · Feature · P1 · SPEC_NEEDED · PAUSED (2026-12-01) · Blocked by: #9, #4
+- **#10** Donation flow and payment webhook (Zeffy, or Stripe fallback) · Feature · P1 · SPEC_NEEDED · PAUSED (2026-12-01) · Blocked by: #9
 
 ### Leaderboards and comms
 - **#11** Leaderboards (signed-in only): readers by class/grade/school, donations by class/grade · Feature · P1 · SPEC_NEEDED · Blocked by: #7, #10
 - **#12** Email reminders and transactional email provider · Feature · P2 · Blocked by: #5
 
 ### Admin
-- **#13** School and roster setup, PTA lead roster sign-off · Feature · P1 · SPEC_NEEDED · Blocked by: #4
+- **#13** School and roster setup, PTA lead roster sign-off · Feature · P1 · SPEC_NEEDED
 - **#14** Sponsor pages, tiers and emailed click reports · Feature · P2 · SPEC_NEEDED
 
 ### Design
@@ -51,6 +50,7 @@ Event starts **April 2027**.
 
 ## Recently completed
 
+- 2026-12-09 · #4 Data model and RLS: 12 tables, 85 pgTAP tests, generated types, goal math; migration applied, security advisor 0 ERRORs (PR #10)
 - 2026-12-01 · #2 Cloudflare hosting (Workers Builds) and the reading-rangers.app domain, build guard, security headers, `/ship` deploy check (PR #6)
 - 2026-11-10 · #3 App skeleton: Vite + React + TypeScript, supabase-js, oxlint, Vitest, CI build (PR #4)
 - 2026-11-10 · #1 Frontend stack chosen: Vite + React + TypeScript SPA on Cloudflare Pages, supabase-js with RLS (see CLAUDE.md "Stack")
