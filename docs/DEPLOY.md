@@ -2,8 +2,9 @@
 
 The app is a static Vite build hosted on Cloudflare as a **Worker with static assets**, built by
 **Workers Builds** from GitHub (free plan, commercial use allowed). Joel set it up this way on
-2026-12-01 rather than as a Pages project. Its deploy settings live in the dashboard (no wrangler
-config is committed yet). It is live at
+2026-12-01 rather than as a Pages project. The Worker's settings (assets folder, single-page-app
+fallback, workers.dev and preview URLs, previews) are in `wrangler.jsonc`; the custom domain is
+managed in the dashboard. It is live at
 **https://reading-rangers.app** (bought on Cloudflare Registrar, 2026-12-01).
 Cloudflare builds from GitHub: every merge to `main` deploys production, and every push to another
 branch gets a preview build (its result shows as the "Workers Builds" check on the PR; the log is
@@ -16,11 +17,12 @@ build guard below.
 2. Build settings (Settings → Build), as Workers Builds names them:
    - Production branch: `main`
    - Build command: `npm run build`
-   - Deploy command: `npx wrangler deploy` (the default); non-production branches use
-     `npx wrangler versions upload` (the default)
-   - The static assets folder is `dist`, and unknown paths must fall back to `index.html`
-     (single-page app). Both are set by Cloudflare's setup today; a committed `wrangler.jsonc`
-     would make that reviewable (follow-up).
+   - Deploy command: `npx wrangler deploy`; non-production branches run `npx wrangler preview`,
+     which needs the `previews` block in `wrangler.jsonc` (without it, preview builds fail after
+     a successful build with "missing a `previews` block").
+   - Everything else (the `dist` assets folder, the single-page-app fallback, `workers_dev` and
+     `preview_urls` both on) comes from `wrangler.jsonc`. It lists no `routes` on purpose: with
+     none, deploys leave the dashboard's custom domains alone.
    - Node version comes from `.node-version` (22).
 3. **Build variables** (the Worker's Settings → Build → Variables and secrets; these are read at
    build time, which is what Vite needs). Set them for **both** the production branch and
@@ -41,7 +43,9 @@ build guard below.
    same free-plan Supabase project (decided 2026-12-09), so the non-production build variables
    hold the same two values as production. That is safe only while the database has no real
    family data. Before real families sign up (#17, Supabase Pro), either give previews their own
-   database or protect preview URLs with Cloudflare Access (free for small teams) or turn them off.
+   database or protect preview URLs with Cloudflare Access (free for small teams), or turn them
+   off by setting `"preview_urls": false` in `wrangler.jsonc` (a dashboard toggle is undone by the
+   next deploy).
 
 ## What protects a deploy
 
