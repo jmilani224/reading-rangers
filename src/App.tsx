@@ -30,6 +30,10 @@ export default function App({ authRedirectError, linkSignIn }: Props) {
 function SessionGate({ authRedirectError, linkSignIn }: Props) {
   const session = useSession()
   const [link, setLink] = useState({ pending: linkSignIn !== null, error: null as string | null })
+  // A sign-in link's error belongs to this visit's first sign-in attempt. Once anyone is signed
+  // in it is stale, so a later sign-out shows a clean sign-in page.
+  const [hadSession, setHadSession] = useState(false)
+  if (session.status === 'signed-in' && !hadSession) setHadSession(true)
 
   useEffect(() => {
     if (!linkSignIn) return
@@ -50,7 +54,7 @@ function SessionGate({ authRedirectError, linkSignIn }: Props) {
     )
   }
   if (session.status === 'signed-out') {
-    return <SignIn initialError={authRedirectError ?? link.error} />
+    return <SignIn initialError={hadSession ? null : (authRedirectError ?? link.error)} />
   }
   const { user } = session.session
   return <Home key={user.id} userId={user.id} email={user.email ?? ''} />

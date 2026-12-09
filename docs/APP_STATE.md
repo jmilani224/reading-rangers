@@ -14,7 +14,7 @@ _Last updated: 2026-12-09_
   links show a plain-words error. Signed in, the home page shows their name (editable; teachers
   see it) and what the account can do: district admin, school admin or teacher at a school,
   number of linked children. The database refuses a display name with leading, trailing or only
-  whitespace. Until custom email (#18), only members of the Supabase team receive sign-in emails.
+  whitespace, or clearing a name once set. Until custom email (#18), only members of the Supabase team receive sign-in emails.
 - Hosting (#2): live at https://reading-rangers.app (Cloudflare Workers Builds from `main`).
 - Database schema (#4): schools, staff, events, classes with join codes, students, parent links,
   reading logs and teacher class sessions, with RLS so each adult sees only their own children,
