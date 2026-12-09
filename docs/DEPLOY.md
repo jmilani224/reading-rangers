@@ -39,10 +39,20 @@ build guard below.
 4. **Custom domain** (Custom domains → Set up a domain): add `reading-rangers.app`. The domain is
    on Cloudflare Registrar, so the DNS record and certificate are created automatically. `.app`
    domains only work over HTTPS, which Cloudflare provides.
-5. In **Supabase → Authentication → URL Configuration** (needed from #5), set the Site URL to
-   `https://reading-rangers.app` and add `https://reading-rangers.app/**` to the redirect URLs.
-   Previews are served from a `*.workers.dev` address; copy one real preview URL from the
-   dashboard and add its pattern too if sign-in should work on previews.
+5. **Supabase Auth for email sign-in (#5)**, in the Supabase dashboard:
+   - Authentication → URL Configuration: Site URL `https://reading-rangers.app`; redirect URLs
+     `https://reading-rangers.app/**` and `http://localhost:5173/**` (local dev). Previews are
+     served from a `*.workers.dev` address; add that pattern too if sign-in should work on
+     previews. A sign-in link to an address not on this list falls back to the Site URL.
+   - Authentication → Sign In / Providers → Email: enabled, "Allow new users to sign up" on (a
+     parent's first sign-in creates their account).
+   - Authentication → Emails → "Magic link": the app accepts the link and a typed code, so the
+     template should carry both, for parents whose email app opens links in its own browser:
+     `<p>Your Reading Rangers sign-in code is <strong>{{ .Token }}</strong></p>` and
+     `<p><a href="{{ .ConfirmationURL }}">Or tap here to sign in</a></p>`. Editing templates may
+     need custom SMTP first (#18); until then the default email carries the link only.
+   - Until custom SMTP (#18), Supabase's built-in email only sends to members of the Supabase
+     project's team, a few emails an hour, so only the team can sign in.
 6. **One Supabase project for everything (until #17).** Production and preview builds use the
    same free-plan Supabase project (decided 2026-12-09), so preview builds use the same two values
    from `.env.production`. That is safe only while the database has no real

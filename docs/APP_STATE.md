@@ -2,17 +2,23 @@
 
 What is actually built today. Update it in the same PR as any change to what users can do.
 
-_Last updated: 2026-12-01_
+_Last updated: 2026-12-09_
 
 ## Built
 
-- App skeleton (#3): a Vite + React + TypeScript single-page app with one placeholder page
-  ("Coming April 2027"). It reads the Supabase URL and anon key from `VITE_` settings and shows a
-  setup error on the page when they are missing. No sign-in, data or other screens yet.
+- App skeleton (#3): a Vite + React + TypeScript single-page app. It reads the Supabase URL and
+  anon key from `VITE_` settings and shows a setup error on the page when they are missing.
+- Email sign-in (#5): no passwords. An adult enters their email, Supabase emails a sign-in link
+  (and a code, once the email template carries one, see `docs/DEPLOY.md` step 5), and the first
+  sign-in creates the account. Expired or mistyped codes and links show a plain-words error. Signed
+  in, the home page shows their name (editable; teachers see it) and what the account can do:
+  district admin, school admin or teacher at a school, number of linked children. Sign out works.
+  Until custom email (#18), only members of the Supabase team receive sign-in emails.
 - Hosting (#2): live at https://reading-rangers.app (Cloudflare Workers Builds from `main`).
 - Database schema (#4): schools, staff, events, classes with join codes, students, parent links,
   reading logs and teacher class sessions, with RLS so each adult sees only their own children,
-  class or school. Applied to the Supabase project on 2026-12-09; no screens use it yet.
+  class or school. Applied to the Supabase project on 2026-12-09. Only the home page reads it so
+  far (your own profile, roles and child links).
 - Project workflow: `/pm`, `/ship`, `/designer`, the code-reviewer and rls-auditor agents, the
   review gate (stop hook and CI job), and the backlog.
 
