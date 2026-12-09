@@ -141,7 +141,9 @@ Each test sets the JWT claims for one user and checks:
 
 `src/domain/` gets Vitest tests for goal progress and the event window.
 
-## Environments (needs Joel)
+## Environments
+
+**Decided 2026-12-01: option 1**, a free-plan dev Supabase project (Joel).
 
 Migrations should be tried somewhere other than production first. Options:
 
@@ -169,7 +171,6 @@ For the PTA (add to #16):
 - Are there combined-grade classes (A16)?
 
 For Joel:
-- Which dev environment (above).
 - Should a teacher also see grade and school totals (not leaderboards)? Assumed no (A12).
 - The rule 6 amendment above.
 
