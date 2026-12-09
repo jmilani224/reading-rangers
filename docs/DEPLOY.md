@@ -32,8 +32,10 @@ build guard below.
    Previews Base variables only when its preview is first created, which is why the file is
    simpler. A build with neither stops at the build guard ("missing VITE_SUPABASE_URL and
    VITE_SUPABASE_ANON_KEY").
-   - Never the `service_role` or `sb_secret_` key, in the file or under any `VITE_` name. The
-     build refuses one (see below).
+   - Never the `service_role` or `sb_secret_` key, in the file or under any `VITE_` name. Every
+     build refuses one, GitHub CI included (see below).
+   - Local `npm run build` uses these values too. To build against a local stack instead, put
+     the settings in `.env.production.local` (gitignored); `.env.local` does not override them.
 4. **Custom domain** (Custom domains → Set up a domain): add `reading-rangers.app`. The domain is
    on Cloudflare Registrar, so the DNS record and certificate are created automatically. `.app`
    domains only work over HTTPS, which Cloudflare provides.
@@ -51,8 +53,9 @@ build guard below.
 
 ## What protects a deploy
 
-- `vite.config.ts` fails the build on Cloudflare (`WORKERS_CI` or `CF_PAGES` is set) when either
-  Supabase setting is missing or any `VITE_` setting holds a secret key, so a broken config never goes live. The app
+- `vite.config.ts` fails every `vite build` (Cloudflare, GitHub CI and local) when either
+  Supabase setting is missing or any `VITE_` setting holds a secret key, so a broken config never
+  goes live and a committed secret fails the PR's Checks job. The app
   reads only the two Supabase settings by name, so other `VITE_` values are not bundled.
 - `public/_headers` sets a Content Security Policy that only allows this site and `*.supabase.co`,
   turns on HSTS, blocks framing, and caches the fingerprinted `/assets/*` files for a year.
