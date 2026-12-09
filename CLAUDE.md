@@ -19,8 +19,10 @@ read-a-thon.com, which took $3k of last year's $10k.
 
 ## Stack
 
-- **Backend**: Supabase (Postgres, Auth, Row Level Security, edge functions as needed). Joel has
-  a Supabase Pro plan.
+- **Backend**: Supabase (Postgres, Auth, Row Level Security, edge functions as needed). Until
+  close to launch there is **one free-plan Supabase project** (decided 2026-12-09) that production
+  and preview builds share; it holds no real family data. Moving it to Pro ($25/month) before real
+  families sign up is backlog #17.
 - **Frontend**: React + TypeScript, built with Vite, as a static single-page app (decided
   2026-11-10, backlog #1). The browser talks to Supabase directly with `supabase-js` and the
   signed-in user's session, so **RLS is the security boundary**: never put the `service_role` key
