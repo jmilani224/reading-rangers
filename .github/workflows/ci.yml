@@ -31,6 +31,37 @@ jobs:
       - if: steps.app.outputs.present == 'true'
         run: npm run build --if-present
 
+  database:
+    # Applies every migration to a fresh local Supabase stack, runs the pgTAP isolation tests in
+    # supabase/tests, and checks src/lib/database.types.ts matches the schema.
+    name: Database
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip when there is no database yet
+        id: db
+        run: |
+          if [ -d supabase/migrations ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "No migrations yet; nothing to check."; fi
+      - uses: supabase/setup-cli@v1
+        if: steps.db.outputs.present == 'true'
+        with:
+          version: 3.4.0
+      - name: Start Postgres and apply migrations
+        if: steps.db.outputs.present == 'true'
+        # Only the database, auth (for auth.users) and postgres-meta (for type generation) are needed.
+        run: supabase start -x realtime,storage-api,imgproxy,kong,mailpit,postgrest,studio,edge-runtime,logflare,vector,supavisor
+      - name: RLS isolation tests (pgTAP)
+        if: steps.db.outputs.present == 'true'
+        run: supabase test db
+      - name: Generated types match the schema
+        if: steps.db.outputs.present == 'true'
+        run: |
+          supabase gen types typescript > "$RUNNER_TEMP/database.types.ts"
+          if ! diff -u src/lib/database.types.ts "$RUNNER_TEMP/database.types.ts"; then
+            echo "::error::src/lib/database.types.ts is out of date. Regenerate it with: supabase gen types typescript > src/lib/database.types.ts"
+            exit 1
+          fi
+
   review-gate:
     # The merge-side half of the review gate. /ship writes the code-reviewer verdict into the PR
     # body as "Code review: APPROVE" (or APPROVE WITH NITS) with the commit it reviewed. This job
