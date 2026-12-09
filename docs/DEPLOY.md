@@ -25,7 +25,9 @@ build guard below.
      none, deploys leave the dashboard's custom domains alone.
    - Node version comes from `.node-version` (22).
 3. **Build variables** (the Worker's Settings → Build → Variables and secrets; these are read at
-   build time, which is what Vite needs). They apply to every branch's build:
+   build time, which is what Vite needs). Set them for **both** the production branch and
+   non-production branches, with the same values; a preview build without them stops at the
+   build guard ("missing VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY"):
    - `VITE_SUPABASE_URL`: the project URL from Supabase → Project Settings → API
    - `VITE_SUPABASE_ANON_KEY`: the **anon / publishable** key from the same page
    - Never the `service_role` or `sb_secret_` key, under any name. The build refuses one (see below).
@@ -37,12 +39,13 @@ build guard below.
    `https://reading-rangers.app` and add `https://reading-rangers.app/**` to the redirect URLs.
    Previews are served from a `*.workers.dev` address; copy one real preview URL from the
    dashboard and add its pattern too if sign-in should work on previews.
-6. **Previews and real data.** Preview builds use the same build variables, so they talk to the
-   production database. RLS still limits what any code can read. Until previews have their own
-   database (Joel chose a free dev Supabase project on 2026-12-01; wiring previews to it is part of
-   the #4 build), protect preview
-   URLs with Cloudflare Access (free for small teams), or turn off preview URLs by setting
-   `"preview_urls": false` in `wrangler.jsonc` (a dashboard toggle is undone by the next deploy).
+6. **One Supabase project for everything (until #17).** Production and preview builds use the
+   same free-plan Supabase project (decided 2026-12-09), so the non-production build variables
+   hold the same two values as production. That is safe only while the database has no real
+   family data. Before real families sign up (#17, Supabase Pro), either give previews their own
+   database or protect preview URLs with Cloudflare Access (free for small teams), or turn them
+   off by setting `"preview_urls": false` in `wrangler.jsonc` (a dashboard toggle is undone by the
+   next deploy).
 
 ## What protects a deploy
 

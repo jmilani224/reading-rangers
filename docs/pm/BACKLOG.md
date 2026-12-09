@@ -9,12 +9,16 @@ Event starts **April 2027**.
 - **2026-12-01**: #2 shipped: https://reading-rangers.app is live from `main` (PR #6). Joel approved
   the #4 data model spec. Next: build #4 (migration, pgTAP isolation tests, types). Payments (#9,
   #10) are **paused** by Joel's call: build the rest of the app first.
+- **2026-12-09**: Joel: run on **one free-plan Supabase project** until close to launch (production
+  and previews share it; no separate dev project). Supabase Pro is now #17, due before real family
+  data arrives. The #4 build is pushed to branch `claude/data-model-4`, waiting on PR #8.
 
 ## Before launch
 
 ### Foundations
 - **#4** Data model and RLS: schools, classes, students, parent links, reading logs (donations moved to #10) · Feature · P0 · SPEC_APPROVED ([spec](specs/data-model.md))
 - **#5** Email sign-in with Supabase Auth (Google/Apple later) · Feature · P1
+- **#17** Move Supabase to Pro ($25/month) and separate previews from real data, before real family data arrives · Tech Debt · P0 · Due before: #13 loads a real roster
 
 ### Families and reading
 - **#6** Class codes link parents to their children · Feature · P1 · SPEC_NEEDED · Blocked by: #4
