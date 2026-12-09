@@ -10,3 +10,4 @@ supabase/.temp/
 *.local
 *.log
 dist-ssr/
+.wrangler/

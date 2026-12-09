@@ -141,18 +141,20 @@ Each test sets the JWT claims for one user and checks:
 
 `src/domain/` gets Vitest tests for goal progress and the event window.
 
-## Environments (needs Joel)
+## Environments
 
-Migrations should be tried somewhere other than production first. Options:
+**Decided 2026-12-09 (Joel): one free-plan Supabase project until close to launch.** This replaces
+the 2026-12-01 choice of a separate free dev project. The existing project (ref
+`dwolekmilbwxfehttwgm`, in a free-plan organization) serves production and every preview build.
+It holds only test data until real families sign up, so a bad migration costs a reset, not
+children's data.
 
-1. **A second Supabase project for development on a free-plan organization** ($0; it pauses after
-   a week of no use and wakes on request). Recommended.
-2. A dev project in the Pro organization (adds that project's compute charge; check the current
-   figure on Supabase's pricing page before choosing).
-3. Local Supabase in Docker on Joel's computer (free; needs Docker installed and the computer on).
-
-Tests also run in CI against a local Supabase stack (`supabase start` works on GitHub runners),
-so they never need a hosted project.
+- Migrations are tried first in CI, against a local Supabase stack (`supabase start` works on
+  GitHub runners), where the pgTAP isolation tests run. Only then are they applied to the project.
+- Free-plan limits that matter here: the project pauses after a week without use (restore it from
+  the dashboard), and there are no automatic backups.
+- Before real family data arrives (#17): move to Supabase Pro ($25/month), and decide again
+  whether previews need their own database, since they would then share real data.
 
 ## What does not change
 
@@ -169,7 +171,6 @@ For the PTA (add to #16):
 - Are there combined-grade classes (A16)?
 
 For Joel:
-- Which dev environment (above).
 - Should a teacher also see grade and school totals (not leaderboards)? Assumed no (A12).
 - The rule 6 amendment above.
 

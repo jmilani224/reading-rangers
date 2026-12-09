@@ -34,4 +34,5 @@ not replied on the doc yet.
 
 ## Constraints
 - Low cost: free tiers where possible, about $10/month database, about $20/year domain.
-- Joel has Supabase Pro and an Apple Developer account. Design help from Ashley and Aaron.
+- One free-plan Supabase project until close to launch; Pro ($25/month) starts before real family
+  data arrives (#17, decided 2026-12-09). Joel has an Apple Developer account. Design help from Ashley and Aaron.
