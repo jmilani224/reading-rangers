@@ -241,14 +241,14 @@ language sql stable security definer set search_path = '' as $$
   select (now() at time zone s.timezone)::date from public.schools s where s.id = p_school
 $$;
 
--- A trusted server-side caller: the SQL editor, a migration, or an edge function using the
--- service role. Decided by the database role in force as well as by the missing user id, so a
--- request that reaches the database as anon or authenticated is never trusted, even without a
--- user id. (SET ROLE is not changed by security definer, so this reads the caller's role.)
+-- A trusted server-side caller: a direct connection (the SQL editor, a migration, a scheduled job,
+-- Supabase Auth) or an edge function using the service role. It needs no user id and one of
+-- those two roles, so anon, authenticated and any role added later are never trusted.
+-- (Security definer does not change SET ROLE, so this reads the caller's role.)
 create function private.is_trusted_caller() returns boolean
 language sql stable set search_path = '' as $$
   select auth.uid() is null
-     and coalesce(nullif(current_setting('role', true), ''), 'none') not in ('anon', 'authenticated')
+     and coalesce(nullif(current_setting('role', true), ''), 'none') in ('none', 'service_role')
 $$;
 
 revoke all on all functions in schema private from public;
@@ -340,9 +340,9 @@ create trigger create_code after insert on public.classes
 -- Reading log checks: the event window, the edit window and the daily cap.
 -- ---------------------------------------------------------------------------------------------
 --
--- Trusted server-side callers (private.is_trusted_caller: the SQL editor, the service role, an
--- edge function) have no user id and do not act as anon or authenticated. Trusted callers skip the who-may-write and edit-window checks (for corrections and data deletion) but
--- every entry still has to be a valid day within the cap.
+-- Trusted server-side callers (private.is_trusted_caller) skip the who-may-write and edit-window
+-- checks, for corrections and data deletion, but every entry still has to be a valid day within
+-- the cap.
 create function private.check_reading_log() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare

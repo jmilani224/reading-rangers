@@ -6,7 +6,7 @@
 -- UTC; every A date below is relative to A's local today.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(82);
+select plan(83);
 
 -- ------------------------------------------------------------------ fixture (as postgres)
 insert into auth.users (id, email) values
@@ -294,6 +294,8 @@ select throws_like($$select public.regenerate_class_code('30000000-0000-0000-000
   '%no join code to replace%', 'regenerating a missing class code fails loudly');
 select lives_ok($$select public.set_student_preferences('40000000-0000-0000-0000-0000000000a2', null, null)$$,
   'an admin can clear a child''s goal back to the event default');
+select is((select goal_minutes from public.students where id = '40000000-0000-0000-0000-0000000000a2'),
+  null::int, 'a cleared goal is stored as null, so the event default applies');
 reset role;
 
 select * from finish();
