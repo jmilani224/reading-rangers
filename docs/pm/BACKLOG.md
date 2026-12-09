@@ -11,7 +11,7 @@ Event starts **April 2027**.
   #10) are **paused** by Joel's call: build the rest of the app first.
 - **2026-12-09**: Joel: run on **one free-plan Supabase project** until close to launch (production
   and previews share it; no separate dev project). Supabase Pro is now #17, due before real family
-  data arrives. The #4 build is pushed to branch `claude/data-model-4`, waiting on PR #8.
+  data arrives. PR #8 merged; the #4 build is in review on branch `claude/data-model-4`.
 
 ## Before launch
 
