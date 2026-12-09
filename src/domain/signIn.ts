@@ -31,15 +31,36 @@ export function cleanSignInCode(raw: string): string | null {
 /**
  * Reads an error that Supabase Auth put in the URL after a sign-in link failed, for example
  * `#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid...`.
+ * Auth can use the query string or the hash; like supabase-js, the query string wins.
  * Returns null when the URL carries no error.
  */
-export function readAuthRedirectError(hash: string): { code: string; message: string } | null {
-  const params = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash)
-  const code = params.get('error_code') ?? params.get('error')
-  const description = params.get('error_description')
-  if (!code && !description) return null
-  const resolvedCode = code ?? 'unknown'
-  return { code: resolvedCode, message: describeAuthError(resolvedCode, description) }
+export function readAuthRedirectError(search: string, hash: string): { code: string; message: string } | null {
+  for (const part of [search, hash]) {
+    const params = new URLSearchParams(part.replace(/^[?#]/, ''))
+    const code = params.get('error_code') ?? params.get('error')
+    const description = params.get('error_description')
+    if (!code && !description) continue
+    const resolvedCode = code ?? 'unknown'
+    return { code: resolvedCode, message: describeAuthError(resolvedCode, description) }
+  }
+  return null
+}
+
+/** The email types a sign-in link can carry (signup is a new account's first link). */
+export type SignInLinkType = 'email' | 'magiclink' | 'signup'
+
+/**
+ * Reads a sign-in link that points at the app, `/?token_hash=...&type=email`, as the email
+ * templates in docs/DEPLOY.md build it. The app then exchanges the hash itself, so no session
+ * token is ever put in the URL. Returns null for anything else, including unknown types.
+ */
+export function readSignInLink(search: string): { tokenHash: string; type: SignInLinkType } | null {
+  const params = new URLSearchParams(search.replace(/^\?/, ''))
+  const tokenHash = params.get('token_hash')?.trim()
+  const type = params.get('type') ?? 'email'
+  if (!tokenHash) return null
+  if (type !== 'email' && type !== 'magiclink' && type !== 'signup') return null
+  return { tokenHash, type }
 }
 
 /**

@@ -134,6 +134,7 @@ export default function SignIn({ initialError }: { initialError: string | null }
             type="text"
             inputMode="numeric"
             autoComplete="one-time-code"
+            autoFocus
             maxLength={MAX_CODE_LENGTH + 4}
             required
             value={codeInput}

@@ -5,6 +5,7 @@ import {
   looksLikeEmail,
   normalizeEmail,
   readAuthRedirectError,
+  readSignInLink,
 } from './signIn.ts'
 
 describe('normalizeEmail', () => {
@@ -49,12 +50,14 @@ describe('cleanSignInCode', () => {
 })
 
 describe('readAuthRedirectError', () => {
-  it('returns null for an empty hash or a successful sign-in', () => {
-    expect(readAuthRedirectError('')).toBeNull()
-    expect(readAuthRedirectError('#access_token=abc&refresh_token=def&type=magiclink')).toBeNull()
+  it('returns null for an empty URL or a successful sign-in', () => {
+    expect(readAuthRedirectError('', '')).toBeNull()
+    expect(readAuthRedirectError('', '#access_token=abc&refresh_token=def&type=magiclink')).toBeNull()
+    expect(readAuthRedirectError('?token_hash=abc&type=email', '')).toBeNull()
   })
-  it('reads an expired-link error and explains it', () => {
+  it('reads an expired-link error from the hash and explains it', () => {
     const result = readAuthRedirectError(
+      '',
       '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired',
     )
     expect(result).toEqual({
@@ -62,15 +65,38 @@ describe('readAuthRedirectError', () => {
       message: 'That code or link did not work. It may be mistyped, expired or already used. Check it, or ask for a new one.',
     })
   })
+  it('reads an error from the query string, which wins over the hash', () => {
+    expect(readAuthRedirectError('?error=server_error&error_description=From+query', '#error_description=From+hash')).toEqual({
+      code: 'server_error',
+      message: 'From query',
+    })
+  })
   it('falls back to the error name, then to Auth’s description', () => {
-    expect(readAuthRedirectError('#error=server_error&error_description=Database+down')).toEqual({
+    expect(readAuthRedirectError('', '#error=server_error&error_description=Database+down')).toEqual({
       code: 'server_error',
       message: 'Database down',
     })
-    expect(readAuthRedirectError('error_description=Odd+failure')).toEqual({
+    expect(readAuthRedirectError('', 'error_description=Odd+failure')).toEqual({
       code: 'unknown',
       message: 'Odd failure',
     })
+  })
+})
+
+describe('readSignInLink', () => {
+  it('reads a token hash and type', () => {
+    expect(readSignInLink('?token_hash=pkce_abc123&type=email')).toEqual({ tokenHash: 'pkce_abc123', type: 'email' })
+    expect(readSignInLink('?token_hash=abc&type=signup')).toEqual({ tokenHash: 'abc', type: 'signup' })
+    expect(readSignInLink('?token_hash=abc&type=magiclink')).toEqual({ tokenHash: 'abc', type: 'magiclink' })
+  })
+  it('defaults the type to email', () => {
+    expect(readSignInLink('?token_hash=abc')).toEqual({ tokenHash: 'abc', type: 'email' })
+  })
+  it('ignores links that are not sign-in links', () => {
+    expect(readSignInLink('')).toBeNull()
+    expect(readSignInLink('?token_hash=')).toBeNull()
+    expect(readSignInLink('?token_hash=abc&type=recovery')).toBeNull()
+    expect(readSignInLink('?token_hash=abc&type=invite')).toBeNull()
   })
 })
 

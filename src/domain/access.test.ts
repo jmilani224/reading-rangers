@@ -12,9 +12,9 @@ describe('describeAccess', () => {
     const lines = describeAccess({
       isDistrictAdmin: true,
       staff: [
-        { schoolName: 'Oak Elementary', role: 'teacher' },
-        { schoolName: 'maple Elementary', role: 'teacher' },
-        { schoolName: 'Oak Elementary', role: 'admin' },
+        { schoolId: 'oak', schoolName: 'Oak Elementary', role: 'teacher' },
+        { schoolId: 'maple', schoolName: 'maple Elementary', role: 'teacher' },
+        { schoolId: 'oak', schoolName: 'Oak Elementary', role: 'admin' },
       ],
       linkedChildren: { active: 2, pending: 1 },
     }).map((line) => line.text)
@@ -39,8 +39,8 @@ describe('describeAccess', () => {
     const lines = describeAccess({
       isDistrictAdmin: false,
       staff: [
-        { schoolName: 'Oak Elementary', role: 'teacher' },
-        { schoolName: 'Oak Elementary', role: 'teacher' },
+        { schoolId: 'oak', schoolName: 'Oak Elementary', role: 'teacher' },
+        { schoolId: 'oak', schoolName: 'Oak Elementary', role: 'teacher' },
       ],
       linkedChildren: { active: 1, pending: 1 },
     })
@@ -52,10 +52,23 @@ describe('describeAccess', () => {
     expect(new Set(lines.map((line) => line.key)).size).toBe(lines.length)
   })
 
+  it('keeps two schools that share a name apart', () => {
+    const lines = describeAccess({
+      isDistrictAdmin: false,
+      staff: [
+        { schoolId: 'one', schoolName: 'Lincoln Elementary', role: 'teacher' },
+        { schoolId: 'two', schoolName: 'Lincoln Elementary', role: 'teacher' },
+      ],
+      linkedChildren: none,
+    })
+    expect(lines).toHaveLength(2)
+    expect(new Set(lines.map((line) => line.key)).size).toBe(2)
+  })
+
   it('does not mutate the input', () => {
     const staff = [
-      { schoolName: 'B', role: 'teacher' as const },
-      { schoolName: 'A', role: 'teacher' as const },
+      { schoolId: 'b', schoolName: 'B', role: 'teacher' as const },
+      { schoolId: 'a', schoolName: 'A', role: 'teacher' as const },
     ]
     describeAccess({ isDistrictAdmin: false, staff, linkedChildren: none })
     expect(staff.map((row) => row.schoolName)).toEqual(['B', 'A'])

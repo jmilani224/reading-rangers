@@ -40,8 +40,10 @@ export default function Home({ userId, email }: { userId: string; email: string 
     setSigningOut(true)
     setSignOutError(null)
     try {
-      // On success the session listener in App switches to the sign-in page.
-      const { error } = await getSupabase().auth.signOut()
+      // Local scope: this device signs out even when offline, which matters on a shared family or
+      // classroom computer; other devices stay signed in. On success the session listener in App
+      // switches to the sign-in page.
+      const { error } = await getSupabase().auth.signOut({ scope: 'local' })
       if (error) setSignOutError(`Could not sign out: ${error.message}`)
     } catch (caught) {
       console.error('signOut failed', caught)
@@ -118,7 +120,7 @@ async function loadHome(userId: string): Promise<Loaded> {
   const [profile, districtAdmin, staff, links] = await Promise.all([
     supabase.from('profiles').select('display_name').eq('id', userId).maybeSingle(),
     supabase.from('district_admins').select('user_id').eq('user_id', userId).maybeSingle(),
-    supabase.from('school_staff').select('role, schools(name)').eq('user_id', userId),
+    supabase.from('school_staff').select('role, schools(id, name)').eq('user_id', userId),
     supabase.from('parent_links').select('status').eq('user_id', userId),
   ])
   for (const result of [profile, districtAdmin, staff, links]) {
@@ -127,10 +129,10 @@ async function loadHome(userId: string): Promise<Loaded> {
   // The sign-up trigger creates the profile, so a missing one means the account is broken.
   if (!profile.data) throw new Error('your profile is missing. Ask the district admin for help.')
 
-  const staffRows = (staff.data ?? []).map((row): { schoolName: string; role: StaffRole } => {
+  const staffRows = (staff.data ?? []).map((row): { schoolId: string; schoolName: string; role: StaffRole } => {
     if (!row.schools) throw new Error('a school on your account could not be read')
     if (row.role !== 'admin' && row.role !== 'teacher') throw new Error(`unknown staff role "${row.role}"`)
-    return { schoolName: row.schools.name, role: row.role }
+    return { schoolId: row.schools.id, schoolName: row.schools.name, role: row.role }
   })
   const linkRows = links.data ?? []
   return {
@@ -164,11 +166,8 @@ function NameForm({
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    // Trimming is input cleanup; the database refuses a name with surrounding or only whitespace.
     const displayName = name.trim()
-    if (!displayName) {
-      setError('Enter the name your school knows you by.')
-      return
-    }
     setSaving(true)
     setError(null)
     setSaved(false)
