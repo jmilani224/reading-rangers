@@ -39,10 +39,33 @@ build guard below.
 4. **Custom domain** (Custom domains → Set up a domain): add `reading-rangers.app`. The domain is
    on Cloudflare Registrar, so the DNS record and certificate are created automatically. `.app`
    domains only work over HTTPS, which Cloudflare provides.
-5. In **Supabase → Authentication → URL Configuration** (needed from #5), set the Site URL to
-   `https://reading-rangers.app` and add `https://reading-rangers.app/**` to the redirect URLs.
-   Previews are served from a `*.workers.dev` address; copy one real preview URL from the
-   dashboard and add its pattern too if sign-in should work on previews.
+5. **Supabase Auth for email sign-in (#5)**, in the Supabase dashboard:
+   - Authentication → URL Configuration: Site URL `https://reading-rangers.app`; redirect URLs
+     `https://reading-rangers.app/**` and `http://localhost:5173/**` (local dev; reconsider it
+     once real data arrives, #17).
+   - **Never add a bare `https://*.workers.dev/**`** (or any wildcard that covers other people's
+     sites). Anyone can ask Supabase to send a real sign-in email to any address with any allowed
+     redirect, so a too-wide entry lets an attacker's own workers.dev page receive a parent's
+     session from a link the parent trusts. To sign in on previews, copy one real preview URL
+     from the Cloudflare dashboard and allow only this Worker's previews, in the form
+     `https://*-reading-rangers.<our-account-subdomain>.workers.dev/**`. Check the list whenever
+     this step changes.
+   - Authentication → Sign In / Providers → Email: enabled, "Allow new users to sign up" on (a
+     parent's first sign-in creates their account).
+   - Authentication → Emails: edit **both** "Magic link" (returning users) and **"Confirm
+     signup"** (a new account's first email, while "Confirm email" is on) so each carries the
+     code and a link back to the app, not to Supabase:
+     `<p>Your Reading Rangers sign-in code is <strong>{{ .Token }}</strong></p>`
+     `<p><a href="{{ .SiteURL }}/?token_hash={{ .TokenHash }}&type=email">Or tap here to sign in</a></p>`
+     (use `type=signup` in Confirm signup). The app exchanges the hash itself, so no session
+     token is put in the URL or browser history, and an email scanner that opens the link without
+     running the page cannot use it up. Editing templates may need custom SMTP first (#18).
+   - Until then the default emails carry Supabase's own link only. It still works (the app reads
+     the `#access_token` it returns), but supabase-js leaves that URL in the browser's history and
+     link-scanning school email can spend the link before the parent taps it. Acceptable for team
+     testing; the templates above replace it before families sign up (#18).
+   - Until custom SMTP (#18), Supabase's built-in email only sends to members of the Supabase
+     project's team, a few emails an hour, so only the team can sign in.
 6. **One Supabase project for everything (until #17).** Production and preview builds use the
    same free-plan Supabase project (decided 2026-12-09), so preview builds use the same two values
    from `.env.production`. That is safe only while the database has no real
