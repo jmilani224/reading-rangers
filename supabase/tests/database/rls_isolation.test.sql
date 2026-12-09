@@ -6,7 +6,7 @@
 -- UTC; every A date below is relative to A's local today.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(78);
+select plan(82);
 
 -- ------------------------------------------------------------------ fixture (as postgres)
 insert into auth.users (id, email) values
@@ -275,6 +275,26 @@ select lives_ok($$delete from auth.users where id = '00000000-0000-0000-0000-000
 select is((select logged_by from public.reading_logs
            where student_id = '40000000-0000-0000-0000-0000000000a1' and class_session_id is null),
   null::uuid, 'its entries stay, with logged_by cleared');
+
+set local request.jwt.claims = '';
+select is(private.is_trusted_caller(), true, 'the SQL editor (no user, no API role) is trusted');
+
+-- ------------------------------------------------------------------ an API request without a user id
+set local role authenticated;
+set local request.jwt.claims = '{}';
+select is(private.is_trusted_caller(), false,
+  'a request as authenticated is never trusted, even without a user id');
+reset role;
+
+-- ------------------------------------------------------------------ a class that lost its code
+delete from public.class_codes where class_id = '30000000-0000-0000-0000-0000000000a2';
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a1"}';
+select throws_like($$select public.regenerate_class_code('30000000-0000-0000-0000-0000000000a2')$$,
+  '%no join code to replace%', 'regenerating a missing class code fails loudly');
+select lives_ok($$select public.set_student_preferences('40000000-0000-0000-0000-0000000000a2', null, null)$$,
+  'an admin can clear a child''s goal back to the event default');
+reset role;
 
 select * from finish();
 rollback;

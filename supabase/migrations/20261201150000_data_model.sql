@@ -241,6 +241,16 @@ language sql stable security definer set search_path = '' as $$
   select (now() at time zone s.timezone)::date from public.schools s where s.id = p_school
 $$;
 
+-- A trusted server-side caller: the SQL editor, a migration, or an edge function using the
+-- service role. Decided by the database role in force as well as by the missing user id, so a
+-- request that reaches the database as anon or authenticated is never trusted, even without a
+-- user id. (SET ROLE is not changed by security definer, so this reads the caller's role.)
+create function private.is_trusted_caller() returns boolean
+language sql stable set search_path = '' as $$
+  select auth.uid() is null
+     and coalesce(nullif(current_setting('role', true), ''), 'none') not in ('anon', 'authenticated')
+$$;
+
 revoke all on all functions in schema private from public;
 grant execute on all functions in schema private to authenticated;
 
@@ -330,14 +340,13 @@ create trigger create_code after insert on public.classes
 -- Reading log checks: the event window, the edit window and the daily cap.
 -- ---------------------------------------------------------------------------------------------
 --
--- auth.uid() is null only for trusted server-side callers (the SQL editor, the service role, an
--- edge function); signed-in users always have one, and signed-out users have no grants. Trusted
--- callers skip the who-may-write and edit-window checks (for corrections and data deletion) but
+-- Trusted server-side callers (private.is_trusted_caller: the SQL editor, the service role, an
+-- edge function) have no user id and do not act as anon or authenticated. Trusted callers skip the who-may-write and edit-window checks (for corrections and data deletion) but
 -- every entry still has to be a valid day within the cap.
 create function private.check_reading_log() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_trusted boolean := auth.uid() is null;
+  v_trusted boolean := private.is_trusted_caller();
   v_student public.students%rowtype;
   v_event public.events%rowtype;
   v_today date;
@@ -422,10 +431,10 @@ language plpgsql security definer set search_path = '' as $$
 declare
   v_event public.events%rowtype;
 begin
-  -- Trusted server-side callers (auth.uid() is null) and admins may always delete; that is how
+  -- Trusted server-side callers and admins may always delete; that is how
   -- child data is removed after the event (spec A13). If the event row is already gone (a
   -- cascade from deleting it, which only an admin can do), there is no window to check.
-  if auth.uid() is null or private.is_school_admin(old.school_id) then
+  if private.is_trusted_caller() or private.is_school_admin(old.school_id) then
     return old;
   end if;
   if tg_table_name = 'reading_logs' then
@@ -631,6 +640,8 @@ begin
   if p_goal_minutes is not null and (p_goal_minutes < 1 or p_goal_minutes > 100000) then
     raise exception 'A goal must be between 1 and 100000 minutes.';
   end if;
+  -- goal_minutes is always set: null clears the child's own goal so the event's default applies
+  -- (src/domain/goals.ts effectiveGoal). The app sends the current goal when it is not changing.
   update public.students
      set goal_minutes = p_goal_minutes,
          -- null means "leave as is", so saving only a goal never un-hides a child
@@ -710,6 +721,9 @@ begin
     begin
       v_code := private.new_class_code();
       update public.class_codes set code = v_code where class_id = p_class;
+      if not found then
+        raise exception 'This class has no join code to replace. Please contact support.';
+      end if;
       return v_code;
     exception when unique_violation then
       -- try another code
