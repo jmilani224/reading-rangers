@@ -32,7 +32,7 @@ A1 to A16.
 | A17 | The school (or the PTA lead) gives us a **spreadsheet saved as CSV** with at least first name, last name, grade and teacher (or class) name. Column names vary, so the app recognises common spellings ("First Name", "Student First", "Teacher", "Homeroom", "Gr"). Any other column (birthdate, student id, address) is **dropped in the browser and never sent** (A2). | A different format means a new parser, not a schema change. |
 | A18 | **A class is identified by its name within the event**, usually the teacher's name ("Ms. Rivera"). The import creates a class the first time it sees a name. A class's grade is its students' most common grade (ties go to the lower grade); students keep their own grade (A16). | Admin renames a class or edits its grade. |
 | A19 | **Staff join by email invite.** An admin types a teacher's email (and optionally their class); when that person signs in with that email, they become a teacher there. Until then the invite waits, for 30 days. **No invite email is sent in v1**: the admin tells the teacher to sign in at reading-rangers.app. | Sending an invite email later needs an edge function and the Brevo API key; it does not change the data. |
-| A20 | The roster file **may** include a teacher email column. If it does, the import also creates those teachers' invites for their class. If not, the admin invites teachers by hand. | None. |
+| A20 | Teachers can be invited three ways, all making the same invites: one at a time, a **staff CSV** (email, class name, optional display name; Joel, 2026-12-15), or a teacher email column in the roster file. The staff CSV goes through the same parse-in-browser, dry-run-in-database path as the roster, via `import_staff_invites(p_school, p_rows, p_dry_run)`. **No account is created ahead of time**: an invite is only a promise of a role, and the teacher's first sign-in (code or link sent to that inbox) both creates the account and proves they own the email. Typing a teacher's email therefore gives nobody else anything; pre-creating accounts would need the server-only `service_role` key and adds no safety. | None. |
 | A21 | **Re-importing adds and updates, never deletes.** A student is matched by class plus first and last name (ignoring case and extra spaces). Students in the database but missing from the new file are listed as "not in this file" and the admin chooses whether to mark them as left (`active = false`, A13's minutes stay). Moving a child between classes is done on the student, not by re-import. | A "replace the roster" mode later. |
 | A22 | **Roster sign-off** means the school admin confirms the roster is right for this event. Until it is signed off, **class codes do not work** (#6 enforces this). After sign-off the admin can still add, fix or mark students as left, because children join mid-year. The sign-off records who and when; the admin can reopen it. | Remove the gate in #6's claim function. |
 | A23 | **One school admin can do everything for their school.** A school can have more than one admin; only the district admin adds or removes admins (already the rule in `school_staff`). | None. |
@@ -61,6 +61,9 @@ A1 to A16.
     invites to create);
   - otherwise does exactly that in one transaction and returns the same summary.
   The preview the admin sees is the database's own verdict, so the page repeats no rule.
+- **`import_staff_invites(p_school uuid, p_rows jsonb, p_dry_run boolean) returns jsonb`**: the
+  staff CSV (A20). Admin of that school only; teacher role only; each class must be in that school;
+  all-or-nothing like `import_roster`.
 - **`approve_roster(p_event uuid, p_approved boolean)`**: admin only; sets or clears the two
   columns.
 - **`invite_staff(p_school uuid, p_email text, p_role text, p_class uuid)`** and
@@ -93,7 +96,7 @@ laptop, because rosters arrive as files.
    3. **Classes**: name, grade, teachers, student count and class code for each. A class page lists
       its students with edit, move to another class, mark as left, and add one student.
    4. **Staff**: teachers and admins, pending invites (with "copy sign-in instructions"), invite a
-      teacher, remove a teacher.
+      teacher, upload a staff CSV (preview first, like the roster), remove a teacher.
    5. **Sign-off**: a short checklist (event dates set, every class has a teacher, no class is
       empty), then "Approve roster". Shows who approved it and when, with "Reopen".
 3. **Teacher home**: their class name, class code and student list (first and last name, grade),
@@ -137,7 +140,7 @@ regeneration, reading logs, parent links. No donations, sponsors or leaderboards
   nothing; one bad row writes nothing; a second identical import changes nothing; "not in this
   file" is reported, not deleted; the 2,000-row limit. `claim_my_invites` ignores an unconfirmed
   email, another person's email, an expired or accepted invite, and gives a class only in the
-  invite's school. A school admin cannot invite an admin; a teacher or parent cannot read
+  invite's school. `import_staff_invites` refuses another school's class and an admin role, and a dry run writes nothing. A school admin cannot invite an admin; a teacher or parent cannot read
   `staff_invites` or call `approve_roster`.
 - **No tests** for the admin pages (page layouts).
 
