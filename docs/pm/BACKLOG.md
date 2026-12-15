@@ -33,7 +33,7 @@ Event starts **April 2027**.
 - **#12** Email reminders (reuse Brevo from #18) · Feature · P2
 
 ### Admin
-- **#13** School and roster setup, PTA lead roster sign-off · Feature · P1 · SPEC_WRITTEN 2026-12-15 ([spec](specs/school-roster-setup.md)), awaiting Joel's approval · Real roster waits on #17
+- **#13** School and roster setup, PTA lead roster sign-off · Feature · P1 · SPEC_APPROVED 2026-12-15 ([spec](specs/school-roster-setup.md)) · IN_PROGRESS · Real roster waits on #17
 - **#14** Sponsor pages, tiers and emailed click reports · Feature · P2 · SPEC_NEEDED
 
 ### Design

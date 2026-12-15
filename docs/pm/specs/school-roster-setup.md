@@ -1,6 +1,6 @@
 # Spec: school and roster setup (#13)
 
-Status: **SPEC_WRITTEN** (2026-12-15). Not approved yet.
+Status: **SPEC_APPROVED** by Joel, 2026-12-15.
 
 ## Why
 
@@ -184,7 +184,7 @@ For Joel:
 This can ship as two PRs: 1-3 (no visible change beyond claiming invites), then 4-7.
 
 ## Approval checklist
-- [ ] Joel approves this spec
+- [x] Joel approves this spec (2026-12-15)
 - [ ] Open questions resolved (PTA questions included)
 - [ ] Privacy check: each role sees only what it should
 - [ ] Dependent specs written (list them): #6 class codes
