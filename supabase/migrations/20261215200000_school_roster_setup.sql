@@ -210,11 +210,6 @@ begin
   if v_uid is null or v_email is null or not private.signed_in_by_email() then
     return 0;
   end if;
-  -- The app never uses passwords. A password on the account means someone may have registered
-  -- this address before its owner did, and could sign in with it after the owner claims a role.
-  if exists (select 1 from auth.users u where u.id = v_uid and coalesce(u.encrypted_password, '') <> '') then
-    raise exception 'This account has a password set, so it cannot accept a school invite. Please ask your school admin for help.';
-  end if;
   for r in select i.* from public.staff_invites i
            where i.email = v_email and i.accepted_at is null and i.expires_at > now()
              and (exists (select 1 from public.district_admins d where d.user_id = i.invited_by)
@@ -462,7 +457,13 @@ begin
                                select 1 from pg_temp.roster_in i
                                where lower(i.class_name) = s.class_key
                                  and lower(i.first_name) = s.f and lower(i.last_name) = s.l)), '[]'),
-    'invites', (select count(*) from pg_temp.roster_invites));
+    'invites', (select count(*) from pg_temp.roster_invites),
+    'invite_emails', coalesce((select jsonb_agg(distinct email) from pg_temp.roster_invites), '[]'),
+    -- Teacher emails for classes that already exist: not invited; add them on the staff page.
+    'teacher_emails_skipped', coalesce((
+      select jsonb_agg(distinct jsonb_build_object('class_name', rc.name, 'email', i.teacher_email))
+        from pg_temp.roster_in i join pg_temp.roster_classes rc on rc.key = lower(i.class_name)
+       where i.teacher_email is not null), '[]'));
 
   if p_dry_run is distinct from false then
     return v_result;

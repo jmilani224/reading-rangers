@@ -81,9 +81,10 @@ A1 to A16.
 - **Removed staff stay removed** (added in review): removing someone from staff or a class
   withdraws their open invites and their class assignments. A teacher email in the roster file
   makes an invite only for a class that import creates; teachers for existing classes are added
-  on the staff page. So re-importing an old file never re-invites a removed teacher. The staff
-  CSV preview lists every email it would invite. An account with a password (the app never sets
-  one) cannot claim invites.
+  on the staff page. So re-importing an old file never re-invites a removed teacher. Both previews
+  list every email they would invite, and the roster preview lists the teacher emails it skipped.
+  Password sign-in is still possible through Supabase Auth's API even though the app never uses
+  it; blocking it is #20.
 - RLS on `staff_invites`: SELECT for the school's admins and the district admin. No direct INSERT,
   UPDATE or DELETE (functions only). Teachers and parents see nothing.
 

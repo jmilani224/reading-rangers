@@ -5,7 +5,7 @@
 -- and UNC (email never confirmed).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(98);
+select plan(97);
 
 -- ------------------------------------------------------------------ fixture (as postgres)
 insert into auth.users (id, email, email_confirmed_at) values
@@ -18,7 +18,8 @@ insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-000000000ec0', 'unconfirmed@school.test', null),
   ('00000000-0000-0000-0000-000000000e10', 'later@school.test', now());
 insert into auth.users (id, email, email_confirmed_at, encrypted_password) values
-  ('00000000-0000-0000-0000-000000000e20', 'squatted@school.test', now(), 'x-hash');
+  ('00000000-0000-0000-0000-000000000e20', 'squatted@school.test', now(),
+   '$2a$10$abcdefghijklmnopqrstuuJ0k1Q1u7mS7QeWw1V5nZ1yHk1fJ2Gm6');
 
 insert into public.district_admins (user_id) values ('00000000-0000-0000-0000-000000000da0');
 
@@ -75,7 +76,7 @@ select is(public.import_roster('20000000-0000-0000-0000-0000000013aa', $$[
   ]$$, true) - 'not_in_file',
   $${"ok": true, "dry_run": true, "problems": [], "classes_created": ["Mr. Chen", "Ms. Rivera"],
      "students_added": 4, "students_unchanged": 0, "grade_changes": 0, "reactivated": 0,
-     "invites": 1}$$::jsonb,
+     "invites": 1, "invite_emails": ["chen@school.test"], "teacher_emails_skipped": []}$$::jsonb,
   'a dry run reports what the import would do');
 select is((select count(*)::int from public.classes where event_id = '20000000-0000-0000-0000-0000000013aa'), 0,
   'a dry run writes no classes');
@@ -109,7 +110,8 @@ select is(public.import_roster('20000000-0000-0000-0000-0000000013aa', $$[
     {"row": 5, "first_name": "Edsger", "last_name": "Dijkstra", "grade": 2, "class_name": "Mr. Chen"}
   ]$$, false) - 'not_in_file',
   $${"ok": true, "dry_run": false, "problems": [], "classes_created": [], "students_added": 0,
-     "students_unchanged": 4, "grade_changes": 0, "reactivated": 0, "invites": 0}$$::jsonb,
+     "students_unchanged": 4, "grade_changes": 0, "reactivated": 0, "invites": 0,
+     "invite_emails": [], "teacher_emails_skipped": []}$$::jsonb,
   'importing the same roster again (different case and spacing) changes nothing');
 select is((select count(*)::int from public.students s join public.classes c on c.id = s.class_id
            where c.event_id = '20000000-0000-0000-0000-0000000013aa'), 4, 'no duplicate students');
@@ -330,7 +332,9 @@ set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000aa0"}'
 select is(public.import_roster('20000000-0000-0000-0000-0000000013aa', $$[
     {"row": 2, "first_name": "Ada", "last_name": "Lovelace", "grade": 1, "class_name": "Ms. Rivera",
      "teacher_email": "someone.else@school.test"}
-  ]$$, true) ->> 'invites', '0', 'a roster import invites teachers only to classes it creates');
+  ]$$, true) -> 'teacher_emails_skipped',
+  $$[{"class_name": "Ms. Rivera", "email": "someone.else@school.test"}]$$::jsonb,
+  'a roster import invites teachers only to classes it creates, and lists the emails it skipped');
 select throws_like($$select public.invite_staff('10000000-0000-0000-0000-0000000013aa', 'teacher-a@school.test', 'teacher')$$,
   '%already has this role%', 'inviting someone already on staff is refused');
 select lives_ok($$select public.invite_staff('10000000-0000-0000-0000-0000000013aa', 'new.teacher@school.test',
@@ -361,14 +365,13 @@ set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000ee0", 
 select is(public.claim_my_invites(), 1, 'they accept it');
 select is((select count(*)::int from public.students), 0, 'and still see none of their old class''s children');
 
--- An account someone registered with a password for an invited address cannot claim.
+-- Supabase Auth stores a random password hash even on accounts made by emailed code, so a
+-- stored hash must not stop a claim.
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000aa0"}';
 select lives_ok($$select public.invite_staff('10000000-0000-0000-0000-0000000013aa', 'squatted@school.test', 'teacher')$$,
-  'an admin invites an address that has a password account');
+  'an admin invites an address whose account has a stored password hash');
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000e20", "amr": [{"method": "otp", "timestamp": 1}]}';
-select throws_like('select public.claim_my_invites()', '%has a password set%',
-  'an account with a password cannot claim, even signed in by code');
-select is((select count(*)::int from public.school_staff where user_id = auth.uid()), 0, 'and gets no role');
+select is(public.claim_my_invites(), 1, 'signed in by code, that account claims its invite');
 
 -- An invite outlives nothing its sender lost: AA invites, then loses admin.
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000aa0"}';
