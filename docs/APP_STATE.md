@@ -17,6 +17,11 @@ _Last updated: 2026-12-15_
   what the account can do: district admin, school admin or teacher at a school, number of linked
   children. The database refuses a display name with leading, trailing or only whitespace, or
   clearing a name once set.
+- Staff invites (#13, database only so far): a school admin's invite becomes a teacher or school
+  admin role when that person signs in with the invited email (by emailed code or link), shown
+  as a notice on the home page. Invites, roster import with a preview, and roster sign-off exist
+  as database functions; the pages that call them are not built yet. The roster file reader
+  (`src/domain/roster.ts`) is built and tested but not on a page yet.
 - Hosting (#2): live at https://reading-rangers.app (Cloudflare Workers Builds from `main`).
 - Database schema (#4): schools, staff, events, classes with join codes, students, parent links,
   reading logs and teacher class sessions, with RLS so each adult sees only their own children,
