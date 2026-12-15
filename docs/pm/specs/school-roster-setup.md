@@ -161,8 +161,8 @@ For Joel:
 
 5. ~~Invites without an email (A19)~~ **Decided 2026-12-15 (Joel):** no invite emails in v1; admins
    tell staff outside the app at launch.
-6. Should a teacher be able to add a missing student to their own class, or only the admin? Assumed
-   admin only.
+6. ~~Can a teacher add a missing student?~~ **Decided 2026-12-15 (Joel):** no, only the admin adds
+   students, so one person guards against duplicates.
 
 ## Dependent specs
 
