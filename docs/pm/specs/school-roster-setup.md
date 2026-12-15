@@ -32,7 +32,7 @@ A1 to A16.
 | A17 | The school (or the PTA lead) gives us a **spreadsheet saved as CSV** with at least first name, last name, grade and teacher (or class) name. Column names vary, so the app recognises common spellings ("First Name", "Student First", "Teacher", "Homeroom", "Gr"). Any other column (birthdate, student id, address) is **dropped in the browser and never sent** (A2). | A different format means a new parser, not a schema change. |
 | A18 | **A class is identified by its name within the event**, usually the teacher's name ("Ms. Rivera"). The import creates a class the first time it sees a name. A class's grade is its students' most common grade (ties go to the lower grade); students keep their own grade (A16). | Admin renames a class or edits its grade. |
 | A19 | **Staff join by email invite** (no invite email in v1 confirmed by Joel, 2026-12-15). An admin types a teacher's email (and optionally their class); when that person signs in with that email, they become a teacher there. Until then the invite waits, for 30 days. **No invite email is sent in v1**: the admin tells the teacher to sign in at reading-rangers.app. | Sending an invite email later needs an edge function and the Brevo API key; it does not change the data. |
-| A20 | Teachers can be invited three ways, all making the same invites: one at a time, a **staff CSV** (email, class name, optional display name; Joel, 2026-12-15), or a teacher email column in the roster file. The staff CSV goes through the same parse-in-browser, dry-run-in-database path as the roster, via `import_staff_invites(p_school, p_rows, p_dry_run)`. **No account is created ahead of time**: an invite is only a promise of a role, and the teacher's first sign-in (code or link sent to that inbox) both creates the account and proves they own the email. Typing a teacher's email therefore gives nobody else anything; pre-creating accounts would need the server-only `service_role` key and adds no safety. | None. |
+| A20 | Teachers can be invited three ways, all making the same invites: one at a time, a **staff CSV** (email, class name, optional display name; Joel, 2026-12-15), or a teacher email column in the roster file (for classes that import creates). The staff CSV goes through the same parse-in-browser, dry-run-in-database path as the roster, via `import_staff_invites(p_event, p_rows, p_dry_run)`. **No account is created ahead of time**: an invite is only a promise of a role, and the teacher's first sign-in (code or link sent to that inbox) both creates the account and proves they own the email. Typing a teacher's email therefore gives nobody else anything; pre-creating accounts would need the server-only `service_role` key and adds no safety. | None. |
 | A21 | **Re-importing adds and updates, never deletes.** A student is matched by class plus first and last name (ignoring case and extra spaces). Students in the database but missing from the new file are listed as "not in this file" and the admin chooses whether to mark them as left (`active = false`, A13's minutes stay). Moving a child between classes is done on the student, not by re-import. | A "replace the roster" mode later. |
 | A22 | **Roster sign-off** means the school admin confirms the roster is right for this event. Until it is signed off, **class codes do not work** (#6 enforces this). After sign-off the admin can still add, fix or mark students as left, because children join mid-year. The sign-off records who and when; the admin can reopen it. | Remove the gate in #6's claim function. |
 | A23 | **One school admin can do everything for their school.** A school can have more than one admin; only the district admin adds or removes admins (already the rule in `school_staff`). | None. |
@@ -44,8 +44,9 @@ A1 to A16.
 
 - **`staff_invites`**: `id`, `school_id`, `email` (stored lowercase, trimmed), `role`
   (`admin` | `teacher`), `class_id` (nullable, teachers only), `invited_by`, `expires_at`
-  (default now() + 30 days), `accepted_at`, `accepted_by`, `created_at`. Unique on
-  (`school_id`, `email`, `role`) while not accepted. `school_id` is set from the class when one is
+  (default now() + 30 days), `accepted_at`, `accepted_by`, `created_at`, `display_name`. Unique on
+  (`school_id`, `email`, `role`, `class_id`) while not accepted, so a teacher can be invited to two
+  classes. Deleting a class deletes its invites. `school_id` is set from the class when one is
   given (rule 3), and a class must belong to the same school.
 - **`events`**: add `roster_approved_at` and `roster_approved_by` (nullable). Not in any column
   grant, so they change only through `approve_roster()`.
@@ -61,19 +62,29 @@ A1 to A16.
     invites to create);
   - otherwise does exactly that in one transaction and returns the same summary.
   The preview the admin sees is the database's own verdict, so the page repeats no rule.
-- **`import_staff_invites(p_school uuid, p_rows jsonb, p_dry_run boolean) returns jsonb`**: the
-  staff CSV (A20). Admin of that school only; teacher role only; each class must be in that school;
+- **`import_staff_invites(p_event uuid, p_rows jsonb, p_dry_run boolean) returns jsonb`**: the
+  staff CSV (A20). Takes the event because class names are looked up in that event's classes. Admin
+  of the event's school only; teacher role only; each class must be in that school;
   all-or-nothing like `import_roster`.
 - **`approve_roster(p_event uuid, p_approved boolean)`**: admin only; sets or clears the two
   columns.
-- **`invite_staff(p_school uuid, p_email text, p_role text, p_class uuid)`** and
+- **`invite_staff(p_school uuid, p_email text, p_role text, p_class uuid, p_display_name text)`** and
   **`cancel_invite(p_invite uuid)`**: a school admin invites teachers; only the district admin
   invites school admins (same rule as `school_staff`). Nobody can invite themselves into a role they
   could not grant.
 - **`claim_my_invites() returns int`**: called by the app after each sign-in. It reads the caller's
   email from `auth.users`, **only if `email_confirmed_at` is set** (always true after a code or
   link sign-in), and turns every unexpired, unaccepted invite for that email into `school_staff`
-  (and `class_teachers` when a class was given). Safe to call twice.
+  (and `class_teachers` when a class was given). Safe to call twice. Added in review: it claims
+  nothing for a session that did not sign in by emailed code or link (never a password session),
+  and skips invites whose sender can no longer give that role.
+- **Removed staff stay removed** (added in review): removing someone from staff or a class
+  withdraws their open invites and their class assignments. A teacher email in the roster file
+  makes an invite only for a class that import creates; teachers for existing classes are added
+  on the staff page. So re-importing an old file never re-invites a removed teacher. Both previews
+  list every email they would invite, and the roster preview lists the teacher emails it skipped.
+  Password sign-in is still possible through Supabase Auth's API even though the app never uses
+  it; blocking it is #20.
 - RLS on `staff_invites`: SELECT for the school's admins and the district admin. No direct INSERT,
   UPDATE or DELETE (functions only). Teachers and parents see nothing.
 
@@ -180,6 +191,8 @@ For Joel:
 5. School setup pages (event, roster, classes, staff, sign-off).
 6. Teacher home.
 7. `docs/APP_STATE.md`.
+
+**Before the first real staff invite:** #17 (Supabase Pro) and #20 (block password sign-in).
 
 This can ship as two PRs: 1-3 (no visible change beyond claiming invites), then 4-7.
 

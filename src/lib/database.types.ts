@@ -119,14 +119,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "created_at": string,"daily_cap_minutes": number,"default_goal_minutes": number,"edit_grace_days": number,"ends_on": string,"id": string,"name": string,"school_id": string,"starts_on": string
+                    "created_at": string,"daily_cap_minutes": number,"default_goal_minutes": number,"edit_grace_days": number,"ends_on": string,"id": string,"name": string,"roster_approved_at": string | null,"roster_approved_by": string | null,"school_id": string,"starts_on": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"daily_cap_minutes"?: number,"default_goal_minutes"?: number,"edit_grace_days"?: number,"ends_on": string,"id"?: string,"name": string,"school_id": string,"starts_on": string
+                    "created_at"?: string,"daily_cap_minutes"?: number,"default_goal_minutes"?: number,"edit_grace_days"?: number,"ends_on": string,"id"?: string,"name": string,"roster_approved_at"?: string | null,"roster_approved_by"?: string | null,"school_id": string,"starts_on": string
                   }
                   Update: {
-                    "created_at"?: string,"daily_cap_minutes"?: number,"default_goal_minutes"?: number,"edit_grace_days"?: number,"ends_on"?: string,"id"?: string,"name"?: string,"school_id"?: string,"starts_on"?: string
+                    "created_at"?: string,"daily_cap_minutes"?: number,"default_goal_minutes"?: number,"edit_grace_days"?: number,"ends_on"?: string,"id"?: string,"name"?: string,"roster_approved_at"?: string | null,"roster_approved_by"?: string | null,"school_id"?: string,"starts_on"?: string
                   }
                   Relationships: [
                     {
@@ -231,6 +231,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"staff_invites": {
+                  Row: {
+                    "accepted_at": string | null,"accepted_by": string | null,"class_id": string | null,"created_at": string,"display_name": string | null,"email": string,"expires_at": string,"id": string,"invited_by": string | null,"role": string,"school_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"class_id"?: string | null,"created_at"?: string,"display_name"?: string | null,"email": string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"role": string,"school_id": string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"class_id"?: string | null,"created_at"?: string,"display_name"?: string | null,"email"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"role"?: string,"school_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "staff_invites_class_id_school_id_fkey"
+      columns: ["class_id","school_id"]
+isOneToOne: false
+      referencedRelation: "classes"
+      referencedColumns: ["id","school_id"]
+    },{
+      foreignKeyName: "staff_invites_school_id_fkey"
+      columns: ["school_id"]
+isOneToOne: false
+      referencedRelation: "schools"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"students": {
                   Row: {
                     "active": boolean,"class_id": string,"created_at": string,"first_name": string,"goal_minutes": number | null,"grade": number,"hide_from_leaderboards": boolean,"id": string,"last_name": string,"school_id": string
@@ -257,7 +283,25 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "log_class_session":
+            "approve_roster":
+{ Args: { "p_approved": boolean,"p_event": string }; Returns: undefined
+                           },
+"cancel_invite":
+{ Args: { "p_invite": string }; Returns: undefined
+                           },
+"claim_my_invites":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"import_roster":
+{ Args: { "p_dry_run": boolean,"p_event": string,"p_rows": Json }; Returns: Json
+                           },
+"import_staff_invites":
+{ Args: { "p_dry_run": boolean,"p_event": string,"p_rows": Json }; Returns: Json
+                           },
+"invite_staff":
+{ Args: { "p_class"?: string,"p_display_name"?: string,"p_email": string,"p_role": string,"p_school": string }; Returns: string
+                           },
+"log_class_session":
 { Args: { "p_class": string,"p_minutes": number,"p_read_on": string,"p_student_ids": (string)[] }; Returns: string
                            },
 "regenerate_class_code":
