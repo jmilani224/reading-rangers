@@ -16,7 +16,8 @@ Event starts **April 2027**.
 ## Before launch
 
 ### Foundations
-- **#5** Email sign-in with Supabase Auth (Google/Apple later) · Feature · P1
+- **#5** Email sign-in with Supabase Auth (Google/Apple later) · Feature · P1 · IN_PROGRESS (2026-12-09)
+- **#18** Custom email (SMTP) for Supabase Auth, so sign-in emails reach parents, not only the Supabase team · Tech Debt · P1 · Due before: #6 goes live
 - **#17** Move Supabase to Pro ($25/month) and separate previews from real data, before real family data arrives · Tech Debt · P0 · Due before: #13 loads a real roster
 
 ### Families and reading
