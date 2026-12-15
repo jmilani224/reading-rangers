@@ -130,7 +130,22 @@ These can be edited now. Update **Magic link** and **Confirm signup** so each ca
 the `token_hash` link, as written in DEPLOY step 5. Keep them short and plain, with no
 marketing, as Supabase advises for deliverability.
 
-### 8. Check it (not done yet)
+### 8. Check it (first test 2026-12-15)
+**Result:** a Gmail address worked. A work (Microsoft 365) address failed in three ways:
+- **Junk folder.**
+- **The typed code was refused.**
+- **The link gave "site can't be reached".**
+
+The Supabase auth logs show the cause of the code failure. About 25 seconds after the email was
+sent, a hidden browser on a Microsoft network (Windows, a different IP from Joel's) opened the
+link. It ran our page and used up the one-time token, which killed the code too.
+
+**Fix:** the link page now waits for a tap on "Finish signing in" before using the token
+(`src/pages/FinishSignIn.tsx`), as Supabase advises for email scanners. "Site can't be reached"
+was most likely the work network blocking Brevo's click-tracking domain. It is unconfirmed, and
+the code is the fallback either way.
+
+To check delivery:
 1. Sign in at https://reading-rangers.app with an address that is **not** on the Supabase team
    (for example a family Gmail). The email should arrive from
    `signin@reading-rangers.app` with a code, and not in spam.
