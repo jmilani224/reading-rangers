@@ -41,7 +41,7 @@ build guard below.
    domains only work over HTTPS, which Cloudflare provides.
 5. **Supabase Auth for email sign-in (#5)**, in the Supabase dashboard. _2026-12-15 (Joel): URL
    configuration and the Email provider are done as below, with no preview redirect URL. The
-   email templates are blocked until custom SMTP is on (#18, `docs/EMAIL.md`)._
+   email templates are blocked until custom SMTP is on (#18, Brevo, `docs/EMAIL.md`)._
    - Authentication → URL Configuration: Site URL `https://reading-rangers.app`; redirect URLs
      `https://reading-rangers.app/**` and `http://localhost:5173/**` (local dev; reconsider it
      once real data arrives, #17).
