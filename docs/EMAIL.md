@@ -54,9 +54,13 @@ signing up.
   Only Enterprise customers can ask support to turn this off (Brevo community, staff reply). Our
   sign-in still works:
   - The rewritten link redirects to our `/?token_hash=` page.
-  - The app exchanges the token itself, so a scanner or the tracking redirect cannot spend it.
+  - The token is used only when the person taps "Finish signing in" on that page, so a scanner
+    that just opens the link (or the tracking redirect) does not spend it. (Until 2026-12-15 the
+    page used it on load, and a scanner did; see step 8.)
   - The typed code needs no link at all.
-  - The catch: Brevo's systems see the one-time link. It expires within the hour and works only once.
+  - The catch: Brevo's systems see the one-time link. It works once, and expires after the
+    project's email OTP expiry (Supabase → Authentication → Providers → Email; Supabase recommends
+    an hour or less).
 - **Daily limit.** If reminders (#12) push past 300 a day, Brevo's paid plans or a second
   provider for reminders are the options. Decide that in #12.
 - **Fallbacks, if Brevo refuses the account or deliverability is poor:**
@@ -149,7 +153,9 @@ To check delivery:
 1. Sign in at https://reading-rangers.app with an address that is **not** on the Supabase team
    (for example a family Gmail). The email should arrive from
    `signin@reading-rangers.app` with a code, and not in spam.
-2. Type the code: you are signed in. Then sign out and try the link on the same device.
+2. Type the code: you are signed in. The code and the link are the same one-time token, so to
+   test the link, sign out and ask for a **new** email first. Retest with a Microsoft 365 address:
+   the link page should wait for the tap, and the auth logs should show no `/verify` before it.
 3. In Gmail, "Show original" should show `SPF: PASS` (on Brevo's bounce domain), `DKIM: PASS` and
    `DMARC: PASS`.
 4. Brevo → Transactional → Logs should show the message as delivered.

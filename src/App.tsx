@@ -46,6 +46,13 @@ function SessionGate({ authRedirectError, signInLink }: Props) {
   // in it is stale, so a later sign-out shows a clean sign-in page.
   const [hadSession, setHadSession] = useState(false)
   if (session.status === 'signed-in' && !hadSession) setHadSession(true)
+  // A link opened while someone is already signed in (say, a second parent on a shared phone) is
+  // never used: it is dropped, with a notice, so a later sign-out does not offer it again.
+  const [linkIgnored, setLinkIgnored] = useState(false)
+  if (session.status === 'signed-in' && link.status === 'waiting') {
+    setLink({ status: 'done', error: null })
+    setLinkIgnored(true)
+  }
 
   // Runs only from a tap. The `checking` state disables the button, so the token is sent once.
   function finishSignIn() {
@@ -74,5 +81,16 @@ function SessionGate({ authRedirectError, signInLink }: Props) {
     return <SignIn initialError={hadSession ? null : (authRedirectError ?? link.error)} />
   }
   const { user } = session.session
-  return <Home key={user.id} userId={user.id} email={user.email ?? ''} />
+  return (
+    <Home
+      key={user.id}
+      userId={user.id}
+      email={user.email ?? ''}
+      notice={
+        linkIgnored
+          ? 'You were already signed in, so the sign-in link was not used. To sign in as someone else, sign out, then open the link again.'
+          : null
+      }
+    />
+  )
 }

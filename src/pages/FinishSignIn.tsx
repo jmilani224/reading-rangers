@@ -17,8 +17,9 @@ export default function FinishSignIn({
       <section className="stack">
         <h2>Finish signing in</h2>
         <p>Tap the button to sign in on this device.</p>
-        <button type="button" className="primary" onClick={onFinish} disabled={checking} autoFocus>
-          {checking ? 'Signing you in…' : 'Finish signing in'}
+        {checking && <p role="status">Signing you in…</p>}
+        <button type="button" className="primary" onClick={onFinish} disabled={checking}>
+          Finish signing in
         </button>
         <button type="button" className="link" onClick={onUseCode} disabled={checking}>
           Get a new code instead
