@@ -80,9 +80,11 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Whether this session itself proved the inbox: signed in with an emailed code or link, or the
--- sign-up confirmation link. A password session never claims a role, even on a confirmed
--- account, so an account someone registered with a password for a teacher's address is useless
--- to them. (Supabase Auth's "Confirm email" must also stay on: docs/DEPLOY.md step 5.)
+-- sign-up confirmation link. A password session never claims a role. This does not stop someone
+-- who registered a teacher's address with a password from using a role the owner later claims
+-- on that account (the owner confirming through the sign-up email): that stays open until
+-- backlog #20 blocks password sign-in. (Supabase Auth's "Confirm email" must also stay on:
+-- docs/DEPLOY.md step 5.)
 create function private.signed_in_by_email() returns boolean
 language sql stable set search_path = '' as $$
   select exists (select 1 from jsonb_array_elements(coalesce(auth.jwt() -> 'amr', '[]'::jsonb)) a

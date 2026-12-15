@@ -192,6 +192,8 @@ For Joel:
 6. Teacher home.
 7. `docs/APP_STATE.md`.
 
+**Before the first real staff invite:** #17 (Supabase Pro) and #20 (block password sign-in).
+
 This can ship as two PRs: 1-3 (no visible change beyond claiming invites), then 4-7.
 
 ## Approval checklist
