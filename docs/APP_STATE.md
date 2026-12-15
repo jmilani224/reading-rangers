@@ -11,8 +11,8 @@ _Last updated: 2026-12-15_
 - Email sign-in (#5): no passwords. An adult enters their email and gets a code and a sign-in
   link (sent through Brevo, #18; delivery to work addresses still being tested); the first
   sign-in creates the account. Opening the link shows a "Finish signing in" button, so email
-  scanners that only open links do not use up the sign-in. A link opened while already signed in
-  is not used, and the home page says so. Sign-out is for this device only. Expired or mistyped codes and links show a
+  scanners that only open links do not use up the sign-in. A link opened while already signed
+  in is not used, and the home page says so. Sign-out is for this device only. Expired or mistyped codes and links show a
   plain-words error. Signed in, the home page shows their name (editable; teachers see it) and
   what the account can do: district admin, school admin or teacher at a school, number of linked
   children. The database refuses a display name with leading, trailing or only whitespace, or

@@ -53,6 +53,8 @@ function SessionGate({ authRedirectError, signInLink }: Props) {
     setLink({ status: 'done', error: null })
     setLinkIgnored(true)
   }
+  // The notice is about the account that was signed in; once nobody is, it no longer applies.
+  if (session.status === 'signed-out' && linkIgnored) setLinkIgnored(false)
 
   // Runs only from a tap. The `checking` state disables the button, so the token is sent once.
   function finishSignIn() {
