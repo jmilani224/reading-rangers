@@ -108,8 +108,8 @@ laptop, because rosters arrive as files.
       its students with edit, move to another class, mark as left, and add one student.
    4. **Staff**: teachers and admins, pending invites (with "copy sign-in instructions"), invite a
       teacher, upload a staff CSV (preview first, like the roster), remove a teacher.
-   5. **Sign-off**: a short checklist (event dates set, every class has a teacher, no class is
-      empty), then "Approve roster". Shows who approved it and when, with "Reopen".
+   5. **Sign-off**: a short checklist (students imported, every class has a teacher, no class is
+      empty; event dates are always set once the event exists), then "Approve roster". Shows who approved it and when, with "Reopen".
 3. **Teacher home**: their class name, class code and student list (first and last name, grade),
    read only. Logging sessions is #8.
 4. **Home page** (#5): links to District or School setup for accounts with those roles, and the

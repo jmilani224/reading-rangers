@@ -112,7 +112,7 @@ function SignedIn({ userId, email, notice }: { userId: string; email: string; no
     case 'district':
       return <District userId={userId} />
     case 'school':
-      return <SchoolSetup key={route.slug} slug={route.slug} />
+      return <SchoolSetup key={route.slug} slug={route.slug} userId={userId} />
     case 'not-found':
       return <NotFound />
   }
