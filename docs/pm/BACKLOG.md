@@ -16,12 +16,11 @@ Event starts **April 2027**.
 ## Before launch
 
 ### Foundations
-- **#18** Custom email (SMTP) for Supabase Auth, so sign-in emails reach parents, not only the Supabase team · Tech Debt · P1 · IN_PROGRESS (2026-12-15): Brevo set up on reading-rangers.app; first test email still to do (`docs/EMAIL.md` step 8) · Due before: #6 goes live
-- **#19** CAPTCHA (Cloudflare Turnstile) on sign-in so bots cannot make us send email · Feature · P2 · Blocked by: #18
+- **#19** CAPTCHA (Cloudflare Turnstile) on sign-in so bots cannot make us send email · Feature · P2
 - **#17** Move Supabase to Pro ($25/month) and separate previews from real data, before real family data arrives · Tech Debt · P0 · Due before: #13 loads a real roster
 
 ### Families and reading
-- **#6** Class codes link parents to their children · Feature · P1 · SPEC_NEEDED
+- **#6** Class codes link parents to their children · Feature · P1 · SPEC_NEEDED · Codes work only after roster sign-off (#13)
 - **#7** Log reading minutes, goals and progress · Feature · P1 · SPEC_NEEDED
 - **#8** Teacher sessions count toward student goals · Feature · P2 · Blocked by: #7
 
@@ -31,10 +30,10 @@ Event starts **April 2027**.
 
 ### Leaderboards and comms
 - **#11** Leaderboards (signed-in only): readers by class/grade/school, donations by class/grade · Feature · P1 · SPEC_NEEDED · Blocked by: #7, #10
-- **#12** Email reminders and transactional email provider · Feature · P2 · Blocked by: #18
+- **#12** Email reminders (reuse Brevo from #18) · Feature · P2
 
 ### Admin
-- **#13** School and roster setup, PTA lead roster sign-off · Feature · P1 · SPEC_NEEDED
+- **#13** School and roster setup, PTA lead roster sign-off · Feature · P1 · SPEC_APPROVED 2026-12-15 ([spec](specs/school-roster-setup.md)) · IN_PROGRESS · Real roster waits on #17
 - **#14** Sponsor pages, tiers and emailed click reports · Feature · P2 · SPEC_NEEDED
 
 ### Design
@@ -43,6 +42,7 @@ Event starts **April 2027**.
 ## Waiting on PTA
 
 - **#16** Replies on the requirements doc (doc written 2026-11-06; no reply as of 2026-11-10) · PTA Decision · P1
+- **#13** Roster questions (asked in the spec, 2026-12-15): will the school share a roster and who approves it (FERPA); its columns and whether it has teacher emails; who the school admin(s) are; who updates it when a child joins or leaves · PTA Decision · P1
 
 ## After launch
 
@@ -51,6 +51,7 @@ Event starts **April 2027**.
 
 ## Recently completed
 
+- 2026-12-15 · #18 Sign-in email through Brevo on reading-rangers.app; links wait for a tap so mail scanners cannot use them; Gmail and Microsoft 365 work email tested. Joel still to check: link on a phone, and a first-time Outlook/school inbox in about a week (PR #14)
 - 2026-12-15 · #5 Email sign-in: passwordless code or link, sign-out, account home page with editable name and roles; display-name migration applied, security advisor 0 ERRORs (PR #12)
 - 2026-12-09 · #4 Data model and RLS: 12 tables, 85 pgTAP tests, generated types, goal math; migration applied, security advisor 0 ERRORs (PR #10)
 - 2026-12-01 · #2 Cloudflare hosting (Workers Builds) and the reading-rangers.app domain, build guard, security headers, `/ship` deploy check (PR #6)
