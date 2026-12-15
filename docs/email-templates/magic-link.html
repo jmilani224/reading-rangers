@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Reading Rangers sign-in code</title>
+</head>
+<body style="margin:0; padding:24px 16px; background:#ffffff; color:#1a1a1a; font-family:Arial, Helvetica, sans-serif; font-size:16px; line-height:1.5;">
+<div style="max-width:480px; margin:0 auto;">
+<p style="margin:0 0 16px;">Hello,</p>
+<p style="margin:0 0 16px;">Someone, we hope you, asked to sign in to Reading Rangers with this email address.</p>
+<p style="margin:0 0 8px;">Your sign-in code is:</p>
+<p style="margin:0 0 16px; font-size:28px; font-weight:bold; letter-spacing:4px;">{{ .Token }}</p>
+<p style="margin:0 0 16px;">Type this code on the Reading Rangers sign-in page. It works once, for a short time.</p>
+<p style="margin:0 0 16px;">Or use this button on the phone or computer where you want to sign in, then tap &ldquo;Finish signing in&rdquo;:</p>
+<p style="margin:0 0 24px;"><a href="{{ .SiteURL }}/?token_hash={{ .TokenHash }}&type=email" style="display:inline-block; padding:12px 20px; background:#1f5f4a; color:#ffffff; font-weight:bold; text-decoration:none; border-radius:6px;">Sign in to Reading Rangers</a></p>
+<p style="margin:0 0 16px;">If you did not ask to sign in, you can ignore this email. Nobody can sign in to your account without this email.</p>
+<p style="margin:0; color:#4a4a4a; font-size:14px;">Reading Rangers is the read-a-thon website for our district&rsquo;s elementary schools. This email was sent to {{ .Email }} because someone entered that address on the sign-in page. Replies to this address are not read.</p>
+</div>
+</body>
+</html>

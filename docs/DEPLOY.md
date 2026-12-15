@@ -39,7 +39,9 @@ build guard below.
 4. **Custom domain** (Custom domains → Set up a domain): add `reading-rangers.app`. The domain is
    on Cloudflare Registrar, so the DNS record and certificate are created automatically. `.app`
    domains only work over HTTPS, which Cloudflare provides.
-5. **Supabase Auth for email sign-in (#5)**, in the Supabase dashboard:
+5. **Supabase Auth for email sign-in (#5)**, in the Supabase dashboard. _2026-12-15 (Joel): URL
+   configuration and the Email provider are done as below, with no preview redirect URL. Custom
+   SMTP (Brevo, #18, `docs/EMAIL.md`) and both email templates are done as of 2026-12-15._
    - Authentication → URL Configuration: Site URL `https://reading-rangers.app`; redirect URLs
      `https://reading-rangers.app/**` and `http://localhost:5173/**` (local dev; reconsider it
      once real data arrives, #17).
@@ -54,10 +56,10 @@ build guard below.
      parent's first sign-in creates their account).
    - Authentication → Emails: edit **both** "Magic link" (returning users) and **"Confirm
      signup"** (a new account's first email, while "Confirm email" is on) so each carries the
-     code and a link back to the app, not to Supabase:
-     `<p>Your Reading Rangers sign-in code is <strong>{{ .Token }}</strong></p>`
-     `<p><a href="{{ .SiteURL }}/?token_hash={{ .TokenHash }}&type=email">Or tap here to sign in</a></p>`
-     (use `type=signup` in Confirm signup). The app exchanges the hash itself, so no session
+     code and a link back to the app, not to Supabase. The bodies and subjects are in
+     `docs/email-templates/` (see `docs/EMAIL.md` step 7). Each link is
+     `{{ .SiteURL }}/?token_hash={{ .TokenHash }}&type=email`
+     (`type=signup` in Confirm signup). The app exchanges the hash itself, so no session
      token is put in the URL or browser history, and an email scanner that opens the link without
      running the page cannot use it up. Editing templates may need custom SMTP first (#18).
    - Until then the default emails carry Supabase's own link only. It still works (the app reads

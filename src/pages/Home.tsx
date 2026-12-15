@@ -13,7 +13,16 @@ type LoadState =
 // the user's own id and RLS limits it to their own rows anyway (profiles, district_admins,
 // school_staff and parent_links policies in the #4 migration). Later items replace the "what's
 // next" section with real screens: class codes (#6), reading logs (#7), roster setup (#13).
-export default function Home({ userId, email }: { userId: string; email: string }) {
+export default function Home({
+  userId,
+  email,
+  notice = null,
+}: {
+  userId: string
+  email: string
+  /** A one-off message from the app shell, such as an unused sign-in link. */
+  notice?: string | null
+}) {
   const [state, setState] = useState<LoadState>({ status: 'loading' })
   const [reloads, setReloads] = useState(0)
   const [signOutError, setSignOutError] = useState<string | null>(null)
@@ -61,6 +70,11 @@ export default function Home({ userId, email }: { userId: string; email: string 
           {signingOut ? 'Signing out…' : 'Sign out'}
         </button>
       </header>
+      {notice && (
+        <p role="status" className="message notice">
+          {notice}
+        </p>
+      )}
       {signOutError && (
         <p role="alert" className="message error">
           {signOutError}
