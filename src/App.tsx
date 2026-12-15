@@ -3,8 +3,13 @@ import type { SignInLinkType } from './domain/signIn.ts'
 import { verifySignInLink } from './lib/signInLink.ts'
 import { supabaseConfig } from './lib/supabase.ts'
 import { useSession } from './lib/session.ts'
+import { parseRoute } from './domain/routes.ts'
+import { usePathname } from './lib/router.ts'
+import District from './pages/District.tsx'
 import FinishSignIn from './pages/FinishSignIn.tsx'
 import Home from './pages/Home.tsx'
+import NotFound from './pages/NotFound.tsx'
+import SchoolSetup from './pages/SchoolSetup.tsx'
 import SignIn from './pages/SignIn.tsx'
 
 type SignInLink = { tokenHash: string; type: SignInLinkType }
@@ -84,7 +89,7 @@ function SessionGate({ authRedirectError, signInLink }: Props) {
   }
   const { user } = session.session
   return (
-    <Home
+    <SignedIn
       key={user.id}
       userId={user.id}
       email={user.email ?? ''}
@@ -95,4 +100,20 @@ function SessionGate({ authRedirectError, signInLink }: Props) {
       }
     />
   )
+}
+
+// The page for the address bar's path. Each page loads its own data, and RLS decides what it may
+// read, so a page opened without the role shows its own "not available" state.
+function SignedIn({ userId, email, notice }: { userId: string; email: string; notice: string | null }) {
+  const route = parseRoute(usePathname())
+  switch (route.page) {
+    case 'home':
+      return <Home userId={userId} email={email} notice={notice} />
+    case 'district':
+      return <District userId={userId} />
+    case 'school':
+      return <SchoolSetup key={route.slug} slug={route.slug} />
+    case 'not-found':
+      return <NotFound />
+  }
 }

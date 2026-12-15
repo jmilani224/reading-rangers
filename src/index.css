@@ -129,3 +129,58 @@ button.link {
   color: #1f5f4a;
   background: #e8f3ef;
 }
+
+.wide {
+  max-width: 48rem;
+}
+
+.brand {
+  color: inherit;
+  text-decoration: none;
+}
+
+select,
+textarea {
+  font: inherit;
+  font-size: 1rem;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #6b6b6b;
+  border-radius: 6px;
+  width: 100%;
+  background: #ffffff;
+}
+
+.card {
+  border: 1px solid #d0d0d0;
+  border-radius: 8px;
+  padding: 1rem;
+  margin: 1.5rem 0;
+}
+
+.card h2 {
+  margin-top: 0;
+}
+
+ul.plain {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #ececec;
+}
+
+button.danger {
+  background: #a40000;
+  border: 1px solid #a40000;
+  color: #ffffff;
+  font-weight: 600;
+}

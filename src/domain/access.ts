@@ -2,17 +2,20 @@
 // each account can actually read and write (CLAUDE.md rules 1-2). This turns the rows the database
 // returned for the signed-in user into a short, stable list a page can show.
 
+import { routePath } from './routes.ts'
+
 export type StaffRole = 'admin' | 'teacher'
 
 export type AccessInput = {
   isDistrictAdmin: boolean
   /** The user's own `school_staff` rows, with the school's name. */
-  staff: { schoolId: string; schoolName: string; role: StaffRole }[]
+  staff: { schoolId: string; schoolName: string; schoolSlug: string; role: StaffRole }[]
   /** Children linked to this account, by link status. */
   linkedChildren: { active: number; pending: number }
 }
 
-export type AccessLine = { key: string; text: string }
+/** `link` is the in-app page for that role, when it has one (district and school setup, #13). */
+export type AccessLine = { key: string; text: string; link?: string }
 
 /**
  * One line per thing the account can do, district first, then each school (alphabetical, admin
@@ -21,7 +24,7 @@ export type AccessLine = { key: string; text: string }
 export function describeAccess(input: AccessInput): AccessLine[] {
   const lines: AccessLine[] = []
   if (input.isDistrictAdmin) {
-    lines.push({ key: 'district', text: 'District admin for every school' })
+    lines.push({ key: 'district', text: 'District admin for every school', link: '/district' })
   }
 
   const roleOrder: Record<StaffRole, number> = { admin: 0, teacher: 1 }
@@ -36,7 +39,11 @@ export function describeAccess(input: AccessInput): AccessLine[] {
     const key = `staff:${row.role}:${row.schoolId}`
     if (seen.has(key)) continue
     seen.add(key)
-    lines.push({ key, text: `${roleText[row.role]} at ${row.schoolName}` })
+    lines.push(
+      row.role === 'admin'
+        ? { key, text: `${roleText[row.role]} at ${row.schoolName}`, link: routePath({ page: 'school', slug: row.schoolSlug }) }
+        : { key, text: `${roleText[row.role]} at ${row.schoolName}` },
+    )
   }
 
   const { active, pending } = input.linkedChildren

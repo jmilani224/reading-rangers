@@ -12,9 +12,9 @@ describe('describeAccess', () => {
     const lines = describeAccess({
       isDistrictAdmin: true,
       staff: [
-        { schoolId: 'oak', schoolName: 'Oak Elementary', role: 'teacher' },
-        { schoolId: 'maple', schoolName: 'maple Elementary', role: 'teacher' },
-        { schoolId: 'oak', schoolName: 'Oak Elementary', role: 'admin' },
+        { schoolId: 'oak', schoolName: 'Oak Elementary', schoolSlug: 'oak-elementary', role: 'teacher' },
+        { schoolId: 'maple', schoolName: 'maple Elementary', schoolSlug: 'maple-elementary', role: 'teacher' },
+        { schoolId: 'oak', schoolName: 'Oak Elementary', schoolSlug: 'oak-elementary', role: 'admin' },
       ],
       linkedChildren: { active: 2, pending: 1 },
     }).map((line) => line.text)
@@ -39,8 +39,8 @@ describe('describeAccess', () => {
     const lines = describeAccess({
       isDistrictAdmin: false,
       staff: [
-        { schoolId: 'oak', schoolName: 'Oak Elementary', role: 'teacher' },
-        { schoolId: 'oak', schoolName: 'Oak Elementary', role: 'teacher' },
+        { schoolId: 'oak', schoolName: 'Oak Elementary', schoolSlug: 'oak-elementary', role: 'teacher' },
+        { schoolId: 'oak', schoolName: 'Oak Elementary', schoolSlug: 'oak-elementary', role: 'teacher' },
       ],
       linkedChildren: { active: 1, pending: 1 },
     })
@@ -56,8 +56,8 @@ describe('describeAccess', () => {
     const lines = describeAccess({
       isDistrictAdmin: false,
       staff: [
-        { schoolId: 'one', schoolName: 'Lincoln Elementary', role: 'teacher' },
-        { schoolId: 'two', schoolName: 'Lincoln Elementary', role: 'teacher' },
+        { schoolId: 'one', schoolName: 'Lincoln Elementary', schoolSlug: 'lincoln-elementary', role: 'teacher' },
+        { schoolId: 'two', schoolName: 'Lincoln Elementary', schoolSlug: 'lincoln-elementary', role: 'teacher' },
       ],
       linkedChildren: none,
     })
@@ -65,10 +65,22 @@ describe('describeAccess', () => {
     expect(new Set(lines.map((line) => line.key)).size).toBe(2)
   })
 
+  it('links the district page and school setup for admins, not for teachers or parents', () => {
+    const lines = describeAccess({
+      isDistrictAdmin: true,
+      staff: [
+        { schoolId: 'oak', schoolName: 'Oak', schoolSlug: 'oak', role: 'admin' },
+        { schoolId: 'oak', schoolName: 'Oak', schoolSlug: 'oak', role: 'teacher' },
+      ],
+      linkedChildren: { active: 1, pending: 0 },
+    })
+    expect(lines.map((line) => line.link)).toEqual(['/district', '/school/oak', undefined, undefined])
+  })
+
   it('does not mutate the input', () => {
     const staff = [
-      { schoolId: 'b', schoolName: 'B', role: 'teacher' as const },
-      { schoolId: 'a', schoolName: 'A', role: 'teacher' as const },
+      { schoolId: 'b', schoolName: 'B', schoolSlug: 'b', role: 'teacher' as const },
+      { schoolId: 'a', schoolName: 'A', schoolSlug: 'a', role: 'teacher' as const },
     ]
     describeAccess({ isDistrictAdmin: false, staff, linkedChildren: none })
     expect(staff.map((row) => row.schoolName)).toEqual(['B', 'A'])

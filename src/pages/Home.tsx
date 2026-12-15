@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import AppShell from '../components/AppShell.tsx'
+import Link from '../components/Link.tsx'
 import { getSupabase } from '../lib/supabase.ts'
 import { describeAccess, type AccessLine, type StaffRole } from '../domain/access.ts'
 
@@ -25,8 +27,6 @@ export default function Home({
 }) {
   const [state, setState] = useState<LoadState>({ status: 'loading' })
   const [reloads, setReloads] = useState(0)
-  const [signOutError, setSignOutError] = useState<string | null>(null)
-  const [signingOut, setSigningOut] = useState(false)
   // Invites accepted by any load, including one whose result arrived after a re-run (React's
   // development double run, or a reload while loading): the claim only happens once, so its
   // count is kept here rather than lost with the cancelled result.
@@ -50,39 +50,11 @@ export default function Home({
     }
   }, [userId, reloads])
 
-  async function onSignOut() {
-    setSigningOut(true)
-    setSignOutError(null)
-    try {
-      // Local scope: this device signs out even when offline, which matters on a shared family or
-      // classroom computer; other devices stay signed in. On success the session listener in App
-      // switches to the sign-in page.
-      const { error } = await getSupabase().auth.signOut({ scope: 'local' })
-      if (error) setSignOutError(`Could not sign out: ${error.message}`)
-    } catch (caught) {
-      console.error('signOut failed', caught)
-      setSignOutError('Could not reach the sign-in service to sign out. Try again.')
-    } finally {
-      setSigningOut(false)
-    }
-  }
-
   return (
-    <main className="page narrow">
-      <header className="topbar">
-        <span className="brand">Reading Rangers</span>
-        <button type="button" className="secondary" onClick={onSignOut} disabled={signingOut}>
-          {signingOut ? 'Signing out…' : 'Sign out'}
-        </button>
-      </header>
+    <AppShell>
       {notice && (
         <p role="status" className="message notice">
           {notice}
-        </p>
-      )}
-      {signOutError && (
-        <p role="alert" className="message error">
-          {signOutError}
         </p>
       )}
 
@@ -125,7 +97,7 @@ export default function Home({
             {state.data.access.length > 0 ? (
               <ul>
                 {state.data.access.map((line) => (
-                  <li key={line.key}>{line.text}</li>
+                  <li key={line.key}>{line.link ? <Link to={line.link}>{line.text}</Link> : line.text}</li>
                 ))}
               </ul>
             ) : (
@@ -138,7 +110,7 @@ export default function Home({
           </section>
         </>
       )}
-    </main>
+    </AppShell>
   )
 }
 
@@ -153,7 +125,7 @@ async function loadHome(userId: string): Promise<Loaded> {
   const [profile, districtAdmin, staff, links] = await Promise.all([
     supabase.from('profiles').select('display_name').eq('id', userId).maybeSingle(),
     supabase.from('district_admins').select('user_id').eq('user_id', userId).maybeSingle(),
-    supabase.from('school_staff').select('role, schools(id, name)').eq('user_id', userId),
+    supabase.from('school_staff').select('role, schools(id, name, slug)').eq('user_id', userId),
     supabase.from('parent_links').select('status').eq('user_id', userId),
   ])
   for (const result of [profile, districtAdmin, staff, links]) {
@@ -162,10 +134,10 @@ async function loadHome(userId: string): Promise<Loaded> {
   // The sign-up trigger creates the profile, so a missing one means the account is broken.
   if (!profile.data) throw new Error('your profile is missing. Ask the district admin for help.')
 
-  const staffRows = (staff.data ?? []).map((row): { schoolId: string; schoolName: string; role: StaffRole } => {
+  const staffRows = (staff.data ?? []).map((row): { schoolId: string; schoolName: string; schoolSlug: string; role: StaffRole } => {
     if (!row.schools) throw new Error('a school on your account could not be read')
     if (row.role !== 'admin' && row.role !== 'teacher') throw new Error(`unknown staff role "${row.role}"`)
-    return { schoolId: row.schools.id, schoolName: row.schools.name, role: row.role }
+    return { schoolId: row.schools.id, schoolName: row.schools.name, schoolSlug: row.schools.slug, role: row.role }
   })
   const linkRows = links.data ?? []
   return {
