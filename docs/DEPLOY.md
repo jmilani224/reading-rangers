@@ -40,8 +40,8 @@ build guard below.
    on Cloudflare Registrar, so the DNS record and certificate are created automatically. `.app`
    domains only work over HTTPS, which Cloudflare provides.
 5. **Supabase Auth for email sign-in (#5)**, in the Supabase dashboard. _2026-12-15 (Joel): URL
-   configuration and the Email provider are done as below, with no preview redirect URL. The
-   email templates are blocked until custom SMTP is on (#18, Brevo, `docs/EMAIL.md`)._
+   configuration and the Email provider are done as below, with no preview redirect URL. Custom
+   SMTP (Brevo, #18, `docs/EMAIL.md`) and both email templates are done as of 2026-12-15._
    - Authentication → URL Configuration: Site URL `https://reading-rangers.app`; redirect URLs
      `https://reading-rangers.app/**` and `http://localhost:5173/**` (local dev; reconsider it
      once real data arrives, #17).

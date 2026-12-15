@@ -6,8 +6,10 @@ cannot sign in until Supabase Auth sends through our own provider. This page com
 records the choice, and lists the setup steps.
 
 _Status 2026-12-15: **Joel chose Brevo** (free plan, 300 emails a day; he is fine with Brevo's
-footer). Nothing below has been done yet. Joel does every account, DNS and dashboard step himself,
-or approves each one._
+footer) and set it up through step 7 the same day, on the **root domain** `reading-rangers.app`
+with sender `signin@reading-rangers.app` (not the `mail.` subdomain first planned). DNS was
+checked from outside the same day (below). **Step 8, the first real test email, has not been
+done yet.**_
 
 ## How much email we send
 
@@ -72,32 +74,33 @@ dashboard.
 2. Fill in the organization profile Brevo asks for (the PTA, for a school read-a-thon). Brevo may
    review the account before transactional sending is turned on.
 
-### 2. Authenticate the sending domain
-Brevo → Settings → **Senders, domains & dedicated IPs** → Domains → Add a domain:
-`mail.reading-rangers.app`. A subdomain keeps the main domain's reputation separate if sending
-ever goes wrong.
+### 2. Authenticate the sending domain (done 2026-12-15)
+Brevo → Settings → **Senders, domains & dedicated IPs** → Domains: **`reading-rangers.app`** (the
+root domain; Joel chose it over a `mail.` subdomain). Records added by hand in Cloudflare, and
+read back over public DNS on 2026-12-15:
 
-Brevo can add the records itself if you sign in to Cloudflare from that screen. Brevo replaces an
-existing DMARC record that way, but there is none on `mail.` today. Or add them by hand in
-Cloudflare (zone `reading-rangers.app`), copying each value from Brevo's screen:
-
-| Type | Name (Cloudflare adds `.reading-rangers.app`) | Value | Notes |
+| Type | Name | Value | Check |
 |------|------|-------|-------|
-| TXT | `mail` | `brevo-code:…` from Brevo | Proves we own the domain |
-| CNAME | `brevo1._domainkey.mail` | `…dkim.brevo.com` from Brevo | DKIM. **DNS only (grey cloud)** |
-| CNAME | `brevo2._domainkey.mail` | `…dkim.brevo.com` from Brevo | DKIM. **DNS only (grey cloud)** |
-| TXT | `_dmarc.mail` | from Brevo, e.g. `v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com` | Monitor mode first |
+| TXT | `reading-rangers.app` | `brevo-code:…` | Present |
+| CNAME | `brevo1._domainkey` | `b1.reading-rangers-app.dkim.brevo.com` | Present, DNS only (answers as a CNAME); resolves to a DKIM key |
+| CNAME | `brevo2._domainkey` | `b2.reading-rangers-app.dkim.brevo.com` | Present, DNS only; resolves to a DKIM key |
+| TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com` | Present, monitor mode |
 
-- Brevo may show DKIM as a single TXT record instead of two CNAMEs. Use whatever its screen
-  shows.
-- Press **Authenticate** in Brevo. It can take a few minutes to a few hours.
-- No existing record changes; the website's DNS is untouched.
+What this means:
+- **DMARC passes on DKIM.** No SPF record is needed for our domain, because Brevo sends from its
+  own bounce domain; DMARC passes through the DKIM signature.
+- **The root domain has no MX record**, so nobody can email `@reading-rangers.app`, and replies
+  to `signin@` bounce. That is fine for sign-in email.
+- **If the domain ever gets real mailboxes** (for example Google Workspace for the PTA), the
+  records above can stay. Add that provider's MX and SPF records, and keep its DKIM selector
+  different from `brevo1` and `brevo2`.
+- **`p=none` only reports, it never blocks.** Once a few weeks of sending look clean in Brevo's
+  DMARC reports, consider `p=quarantine` so nobody can spoof `@reading-rangers.app`.
 
-### 3. Sender
-Senders → Add a sender: name `Reading Rangers`, email `sign-in@mail.reading-rangers.app`. No
-mailbox is needed for that address; replies go nowhere, which is normal for sign-in email.
+### 3. Sender (done)
+Sender `Reading Rangers <signin@reading-rangers.app>`. No mailbox is needed for that address.
 
-### 4. SMTP key
+### 4. SMTP key (done)
 Settings → **SMTP & API** → SMTP tab:
 - Note the **SMTP server**, **port** and **login**. The login looks like `…@smtp-brevo.com`; it
   is not your account email.
@@ -106,31 +109,31 @@ Settings → **SMTP & API** → SMTP tab:
 - Copy the key once, straight into Supabase (next step). Never put it in the repo, a chat, or a
   `VITE_` setting.
 
-### 5. Supabase SMTP (Authentication → Emails → SMTP Settings)
+### 5. Supabase SMTP (Authentication → Emails → SMTP Settings) (done)
 | Field | Value |
 |-------|-------|
 | Enable custom SMTP | on |
-| Sender email | `sign-in@mail.reading-rangers.app` |
+| Sender email | `signin@reading-rangers.app` |
 | Sender name | `Reading Rangers` |
 | Host | `smtp-relay.brevo.com` |
 | Port | `465` (SSL). If saving or sending fails, try `587` |
 | Username | the SMTP login from step 4 |
 | Password | the SMTP key from step 4 |
 
-### 6. Supabase rate limit (Authentication → Rate Limits)
+### 6. Supabase rate limit (Authentication → Rate Limits) (done)
 Supabase starts custom SMTP at 30 emails an hour. Set "emails sent per hour" to **40**. At that
 rate a burst takes 7.5 hours to reach Brevo's 300 a day, and a 225-email kickoff day still gets
 through in under 6 hours (both worked out with a script). Raise it only with a paid Brevo plan.
 
-### 7. Email templates (`docs/DEPLOY.md` step 5, items 3 and 4)
+### 7. Email templates (`docs/DEPLOY.md` step 5, items 3 and 4) (done)
 These can be edited now. Update **Magic link** and **Confirm signup** so each carries the code and
 the `token_hash` link, as written in DEPLOY step 5. Keep them short and plain, with no
 marketing, as Supabase advises for deliverability.
 
-### 8. Check it
+### 8. Check it (not done yet)
 1. Sign in at https://reading-rangers.app with an address that is **not** on the Supabase team
    (for example a family Gmail). The email should arrive from
-   `sign-in@mail.reading-rangers.app` with a code, and not in spam.
+   `signin@reading-rangers.app` with a code, and not in spam.
 2. Type the code: you are signed in. Then sign out and try the link on the same device.
 3. In Gmail, "Show original" should show `SPF: PASS` (on Brevo's bounce domain), `DKIM: PASS` and
    `DMARC: PASS`.
@@ -141,4 +144,4 @@ marketing, as Supabase advises for deliverability.
   send emails to any address. That hurts the sending domain's reputation and uses up the daily
   cap.
 - **Reminders (#12)** reuse this provider, from a different sender (for example
-  `reminders@mail.reading-rangers.app`). Watch the 300-a-day cap.
+  `reminders@reading-rangers.app`). Watch the 300-a-day cap.

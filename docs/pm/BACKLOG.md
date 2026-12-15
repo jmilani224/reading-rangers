@@ -16,7 +16,7 @@ Event starts **April 2027**.
 ## Before launch
 
 ### Foundations
-- **#18** Custom email (SMTP) for Supabase Auth, so sign-in emails reach parents, not only the Supabase team · Tech Debt · P1 · IN_PROGRESS (2026-12-15): Brevo chosen; Joel sets it up per `docs/EMAIL.md` · Due before: #6 goes live
+- **#18** Custom email (SMTP) for Supabase Auth, so sign-in emails reach parents, not only the Supabase team · Tech Debt · P1 · IN_PROGRESS (2026-12-15): Brevo set up on reading-rangers.app; first test email still to do (`docs/EMAIL.md` step 8) · Due before: #6 goes live
 - **#19** CAPTCHA (Cloudflare Turnstile) on sign-in so bots cannot make us send email · Feature · P2 · Blocked by: #18
 - **#17** Move Supabase to Pro ($25/month) and separate previews from real data, before real family data arrives · Tech Debt · P0 · Due before: #13 loads a real roster
 
