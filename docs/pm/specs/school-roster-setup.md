@@ -44,8 +44,9 @@ A1 to A16.
 
 - **`staff_invites`**: `id`, `school_id`, `email` (stored lowercase, trimmed), `role`
   (`admin` | `teacher`), `class_id` (nullable, teachers only), `invited_by`, `expires_at`
-  (default now() + 30 days), `accepted_at`, `accepted_by`, `created_at`. Unique on
-  (`school_id`, `email`, `role`) while not accepted. `school_id` is set from the class when one is
+  (default now() + 30 days), `accepted_at`, `accepted_by`, `created_at`, `display_name`. Unique on
+  (`school_id`, `email`, `role`, `class_id`) while not accepted, so a teacher can be invited to two
+  classes. Deleting a class deletes its invites. `school_id` is set from the class when one is
   given (rule 3), and a class must belong to the same school.
 - **`events`**: add `roster_approved_at` and `roster_approved_by` (nullable). Not in any column
   grant, so they change only through `approve_roster()`.
@@ -67,14 +68,19 @@ A1 to A16.
   all-or-nothing like `import_roster`.
 - **`approve_roster(p_event uuid, p_approved boolean)`**: admin only; sets or clears the two
   columns.
-- **`invite_staff(p_school uuid, p_email text, p_role text, p_class uuid)`** and
+- **`invite_staff(p_school uuid, p_email text, p_role text, p_class uuid, p_display_name text)`** and
   **`cancel_invite(p_invite uuid)`**: a school admin invites teachers; only the district admin
   invites school admins (same rule as `school_staff`). Nobody can invite themselves into a role they
   could not grant.
 - **`claim_my_invites() returns int`**: called by the app after each sign-in. It reads the caller's
   email from `auth.users`, **only if `email_confirmed_at` is set** (always true after a code or
   link sign-in), and turns every unexpired, unaccepted invite for that email into `school_staff`
-  (and `class_teachers` when a class was given). Safe to call twice.
+  (and `class_teachers` when a class was given). Safe to call twice. Added in review: it claims
+  nothing for a session that did not sign in by emailed code or link (never a password session),
+  and skips invites whose sender can no longer give that role.
+- **Removed staff stay removed** (added in review): removing someone from staff or a class
+  withdraws their open invites, and a roster import never invites an email that was ever invited
+  to that class before. Re-inviting a removed teacher is a deliberate step on the staff page.
 - RLS on `staff_invites`: SELECT for the school's admins and the district admin. No direct INSERT,
   UPDATE or DELETE (functions only). Teachers and parents see nothing.
 

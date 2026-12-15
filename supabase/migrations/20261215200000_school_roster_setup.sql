@@ -17,16 +17,15 @@ create table public.staff_invites (
   role text not null check (role in ('admin', 'teacher')),
   class_id uuid,
   display_name text check (display_name is null or (length(display_name) between 1 and 200
-                                                    and display_name !~ '^\s|\s$')),
+                                                    and display_name !~ '^[\s   ﻿]|[\s   ﻿]$')),
   invited_by uuid references auth.users (id) on delete set null,
   expires_at timestamptz not null default now() + interval '30 days',
   accepted_at timestamptz,
   accepted_by uuid references auth.users (id) on delete set null,
   created_at timestamptz not null default now(),
   check (class_id is null or role = 'teacher'),
-  -- A class must be in the invite's school. Deleting the class keeps the invite, without a class.
-  foreign key (class_id, school_id) references public.classes (id, school_id)
-    on delete set null (class_id)
+  -- A class must be in the invite's school. Deleting the class deletes its invites.
+  foreign key (class_id, school_id) references public.classes (id, school_id) on delete cascade
 );
 
 -- One open invite per school, email, role and class (a teacher can be invited to two classes).
@@ -34,6 +33,9 @@ create unique index staff_invites_open on public.staff_invites (school_id, email
   nulls not distinct where accepted_at is null;
 create index staff_invites_email on public.staff_invites (email) where accepted_at is null;
 create index staff_invites_class on public.staff_invites (class_id);
+create index staff_invites_school on public.staff_invites (school_id);
+create index staff_invites_invited_by on public.staff_invites (invited_by);
+create index staff_invites_accepted_by on public.staff_invites (accepted_by);
 
 alter table public.staff_invites enable row level security;
 revoke all on public.staff_invites from anon, authenticated;
@@ -48,15 +50,18 @@ create policy staff_invites_select on public.staff_invites for select to authent
 alter table public.events
   add column roster_approved_at timestamptz,
   add column roster_approved_by uuid references auth.users (id) on delete set null;
+create index events_roster_approved_by on public.events (roster_approved_by);
 
 -- ---------------------------------------------------------------------------------------------
 -- Helpers
 -- ---------------------------------------------------------------------------------------------
 
--- Names and class names: trimmed, inner runs of spaces made single.
+-- Names and class names: trimmed, inner runs of spaces made single. "Space" is the same set as
+-- the #5 display-name rule (Postgres \s plus no-break, figure and narrow no-break spaces and the
+-- byte-order mark Excel puts in CSV files), so a tidied name always passes that rule.
 create function private.tidy(p text) returns text
 language sql immutable set search_path = '' as $$
-  select nullif(btrim(regexp_replace(coalesce(p, ''), '\s+', ' ', 'g')), '')
+  select nullif(regexp_replace(regexp_replace(coalesce(p, ''), '[\s   ﻿]+', ' ', 'g'), '^ | $', '', 'g'), '')
 $$;
 
 -- Emails are stored lower case and trimmed; null when it is not an email address.
@@ -74,10 +79,34 @@ language sql stable security definer set search_path = '' as $$
   select lower(email) from auth.users where id = auth.uid() and email_confirmed_at is not null
 $$;
 
-revoke all on function private.tidy(text), private.tidy_email(text), private.my_confirmed_email()
-  from public;
-grant execute on function private.tidy(text), private.tidy_email(text), private.my_confirmed_email()
-  to authenticated;
+-- Whether this session itself proved the inbox: signed in with an emailed code or link, or the
+-- sign-up confirmation link. A password session never claims a role, even on a confirmed
+-- account, so an account someone registered with a password for a teacher's address is useless
+-- to them. (Supabase Auth's "Confirm email" must also stay on: docs/DEPLOY.md step 5.)
+create function private.signed_in_by_email() returns boolean
+language sql stable set search_path = '' as $$
+  select exists (select 1 from jsonb_array_elements(coalesce(auth.jwt() -> 'amr', '[]'::jsonb)) a
+                 where a ->> 'method' in ('otp', 'magiclink', 'email/signup'))
+$$;
+
+-- Whether the account with this email already holds the role at the school (and teaches the
+-- class, when one is given). Used so imports do not re-invite people already on staff. Not
+-- granted to anyone: it reads auth.users, so only the security definer functions below call it.
+create function private.holds_role(p_school uuid, p_email text, p_role text, p_class uuid)
+returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from auth.users u join public.school_staff s on s.user_id = u.id
+     where lower(u.email) = p_email and s.school_id = p_school and s.role = p_role
+       and (p_class is null or exists (select 1 from public.class_teachers ct
+                                       where ct.class_id = p_class and ct.user_id = u.id)))
+$$;
+revoke all on function private.holds_role(uuid, text, text, uuid) from public, anon, authenticated;
+
+revoke all on function private.tidy(text), private.tidy_email(text), private.my_confirmed_email(),
+  private.signed_in_by_email() from public;
+grant execute on function private.tidy(text), private.tidy_email(text), private.my_confirmed_email(),
+  private.signed_in_by_email() to authenticated;
 
 -- ---------------------------------------------------------------------------------------------
 -- Invites
@@ -108,14 +137,15 @@ begin
   if p_role is null or p_role not in ('admin', 'teacher') then
     raise exception 'Choose teacher or school admin.';
   end if;
-  if p_school is null or not exists (select 1 from public.schools where id = p_school) then
-    raise exception 'That school does not exist.';
-  end if;
+  -- Permission first, so someone without it learns nothing about which schools exist.
   if not private.can_grant(p_school, p_role) then
     if p_role = 'admin' then
       raise exception 'Only the district admin can invite a school admin.';
     end if;
     raise exception 'Only a school admin can invite teachers.';
+  end if;
+  if p_school is null or not exists (select 1 from public.schools where id = p_school) then
+    raise exception 'That school does not exist.';
   end if;
   if v_email is null then
     raise exception 'That does not look like an email address.';
@@ -133,6 +163,9 @@ begin
   end if;
   if v_name is not null and length(v_name) > 200 then
     raise exception 'A name can be at most 200 characters.';
+  end if;
+  if private.holds_role(p_school, v_email, p_role, p_class) then
+    raise exception 'That person already has this role here.';
   end if;
 
   insert into public.staff_invites (school_id, email, role, class_id, display_name, invited_by)
@@ -162,7 +195,10 @@ begin
 end $$;
 
 -- Called by the app whenever someone is signed in. Turns every open invite for the caller's
--- confirmed email into a role. Safe to call any number of times; returns how many it used.
+-- confirmed email into a role, but only when this session was signed in through that inbox
+-- (private.signed_in_by_email), and only invites whose sender can still give that role there,
+-- so invites from a removed admin die with their access. Safe to call any number of times;
+-- returns how many it used.
 create function public.claim_my_invites() returns integer
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -171,12 +207,17 @@ declare
   v_count integer := 0;
   r public.staff_invites;
 begin
-  if v_uid is null or v_email is null then
+  if v_uid is null or v_email is null or not private.signed_in_by_email() then
     return 0;
   end if;
-  for r in select * from public.staff_invites
-           where email = v_email and accepted_at is null and expires_at > now()
-           order by created_at
+  for r in select i.* from public.staff_invites i
+           where i.email = v_email and i.accepted_at is null and i.expires_at > now()
+             and (exists (select 1 from public.district_admins d where d.user_id = i.invited_by)
+                  or (i.role = 'teacher'
+                      and exists (select 1 from public.school_staff s
+                                  where s.user_id = i.invited_by and s.school_id = i.school_id
+                                    and s.role = 'admin')))
+           order by i.created_at
            for update
   loop
     insert into public.school_staff (school_id, user_id, role)
@@ -194,6 +235,33 @@ begin
   end loop;
   return v_count;
 end $$;
+
+-- Removing someone from staff, or from a class, also withdraws their open invites for it, so the
+-- next claim cannot quietly give the access back.
+create function private.drop_invites_on_staff_removal() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.staff_invites i
+   using auth.users u
+   where u.id = old.user_id and i.email = lower(u.email) and i.accepted_at is null
+     and i.school_id = old.school_id and i.role = old.role;
+  return old;
+end $$;
+
+create function private.drop_invites_on_class_removal() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.staff_invites i
+   using auth.users u
+   where u.id = old.user_id and i.email = lower(u.email) and i.accepted_at is null
+     and i.class_id = old.class_id;
+  return old;
+end $$;
+
+create trigger drop_invites after delete on public.school_staff
+  for each row execute function private.drop_invites_on_staff_removal();
+create trigger drop_invites after delete on public.class_teachers
+  for each row execute function private.drop_invites_on_class_removal();
 
 -- ---------------------------------------------------------------------------------------------
 -- Roster sign-off
@@ -273,12 +341,13 @@ begin
   -- Existing classes and students of this event, by lower-cased name.
   drop table if exists pg_temp.roster_classes;
   create temp table roster_classes on commit drop as
-  select id, name, lower(name) as key from public.classes where event_id = p_event;
+  select id, name, lower(private.tidy(name)) as key from public.classes where event_id = p_event;
 
   drop table if exists pg_temp.roster_students;
   create temp table roster_students on commit drop as
   select s.id, s.first_name, s.last_name, s.grade, s.active, c.name as class_name,
-         lower(c.name) as class_key, lower(s.first_name) as f, lower(s.last_name) as l
+         lower(private.tidy(c.name)) as class_key, lower(private.tidy(s.first_name)) as f,
+         lower(private.tidy(s.last_name)) as l
     from public.students s join public.classes c on c.id = s.class_id
    where c.event_id = p_event;
 
@@ -332,6 +401,21 @@ begin
     return jsonb_build_object('ok', false, 'dry_run', p_dry_run, 'problems', v_problems);
   end if;
 
+  -- Teacher invites that are really new: not for someone who already teaches that class, and
+  -- not for an email ever invited to it before (waiting, or used). So re-importing an old file
+  -- never re-invites a teacher the admin has since removed; inviting them again is a deliberate
+  -- step on the staff page.
+  drop table if exists pg_temp.roster_invites;
+  create temp table roster_invites on commit drop as
+  select distinct lower(i.class_name) as key, i.teacher_email as email
+    from pg_temp.roster_in i left join pg_temp.roster_classes rc on rc.key = lower(i.class_name)
+   where i.teacher_email is not null
+     and (rc.id is null
+          or not (private.holds_role(v_school, i.teacher_email, 'teacher', rc.id)
+                  or exists (select 1 from public.staff_invites a
+                             where a.school_id = v_school and a.email = i.teacher_email
+                               and a.role = 'teacher' and a.class_id = rc.id)));
+
   -- New classes: first spelling seen; grade is the most common grade, ties to the lower grade.
   drop table if exists pg_temp.roster_new_classes;
   create temp table roster_new_classes on commit drop as
@@ -372,8 +456,7 @@ begin
                                select 1 from pg_temp.roster_in i
                                where lower(i.class_name) = s.class_key
                                  and lower(i.first_name) = s.f and lower(i.last_name) = s.l)), '[]'),
-    'invites', (select count(distinct (lower(class_name), teacher_email)) from pg_temp.roster_in
-                where teacher_email is not null));
+    'invites', (select count(*) from pg_temp.roster_invites));
 
   if p_dry_run is distinct from false then
     return v_result;
@@ -383,7 +466,7 @@ begin
     select p_event, name, grade from pg_temp.roster_new_classes;
   drop table if exists pg_temp.roster_classes_now;
   create temp table roster_classes_now on commit drop as
-  select id, lower(name) as key from public.classes where event_id = p_event;
+  select id, lower(private.tidy(name)) as key from public.classes where event_id = p_event;
 
   insert into public.students (class_id, first_name, last_name, grade)
     select c.id, i.first_name, i.last_name, i.grade
@@ -399,17 +482,16 @@ begin
    where st.id = s.id and (s.grade <> i.grade or not s.active);
 
   insert into public.staff_invites (school_id, email, role, class_id, invited_by)
-    select distinct v_school, i.teacher_email, 'teacher', c.id, auth.uid()
-      from pg_temp.roster_in i join pg_temp.roster_classes_now c on c.key = lower(i.class_name)
-     where i.teacher_email is not null
-  on conflict (school_id, email, role, class_id) where accepted_at is null
-    do update set expires_at = now() + interval '30 days', invited_by = excluded.invited_by;
+    select v_school, ri.email, 'teacher', c.id, auth.uid()
+      from pg_temp.roster_invites ri join pg_temp.roster_classes_now c on c.key = ri.key
+  on conflict (school_id, email, role, class_id) where accepted_at is null do nothing;
 
   return v_result;
 end $$;
 
 -- ---------------------------------------------------------------------------------------------
 -- Staff CSV: many teacher invites at once (A20). Classes are looked up in the given event.
+-- "invites" counts the invites made or renewed.
 --   {"row": 2, "email": "...", "class_name": "optional", "display_name": "optional"}
 -- ---------------------------------------------------------------------------------------------
 create function public.import_staff_invites(p_event uuid, p_rows jsonb, p_dry_run boolean)
@@ -446,7 +528,8 @@ begin
          private.tidy(r ->> 'class_name') as class_name,
          private.tidy(r ->> 'display_name') as display_name,
          (select array_agg(c.id) from public.classes c
-           where c.event_id = p_event and lower(c.name) = lower(private.tidy(r ->> 'class_name'))) as class_ids
+           where c.event_id = p_event
+             and lower(private.tidy(c.name)) = lower(private.tidy(r ->> 'class_name'))) as class_ids
     from jsonb_array_elements(p_rows) with ordinality as t(r, o);
 
   select jsonb_agg(jsonb_build_object('row', row_no, 'message', message) order by row_no)
@@ -475,18 +558,23 @@ begin
     return jsonb_build_object('ok', false, 'dry_run', p_dry_run, 'problems', v_problems);
   end if;
 
-  select count(*) into v_count
-    from (select distinct email, class_ids[1] from pg_temp.staff_in) d;
+  -- One invite per person and class (the first row's name wins), skipping anyone who already
+  -- teaches that class (or is already a teacher here, for a row without a class).
+  drop table if exists pg_temp.staff_new;
+  create temp table staff_new on commit drop as
+  select * from (
+    select distinct on (email, class_ids[1]) email, class_ids[1] as class_id, display_name
+      from pg_temp.staff_in
+     order by email, class_ids[1], row_no) d
+   where not private.holds_role(v_school, d.email, 'teacher', d.class_id);
+  select count(*) into v_count from pg_temp.staff_new;
 
   if p_dry_run is distinct from false then
     return jsonb_build_object('ok', true, 'dry_run', true, 'problems', '[]'::jsonb, 'invites', v_count);
   end if;
 
-  -- Same email and class twice in the file: one invite (the first row's name wins).
   insert into public.staff_invites (school_id, email, role, class_id, display_name, invited_by)
-    select distinct on (email, class_ids[1]) v_school, email, 'teacher', class_ids[1], display_name, auth.uid()
-      from pg_temp.staff_in
-     order by email, class_ids[1], row_no
+    select v_school, email, 'teacher', class_id, display_name, auth.uid() from pg_temp.staff_new
   on conflict (school_id, email, role, class_id) where accepted_at is null
     do update set expires_at = now() + interval '30 days',
                   invited_by = excluded.invited_by,

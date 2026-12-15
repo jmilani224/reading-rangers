@@ -54,6 +54,11 @@ build guard below.
      this step changes.
    - Authentication → Sign In / Providers → Email: enabled, "Allow new users to sign up" on (a
      parent's first sign-in creates their account).
+   - **Security requirement (#13):** on the same page, **"Confirm email" ON** and **"Secure email
+     change" ON**; phone, anonymous and other providers OFF. Staff invites (`claim_my_invites`)
+     give a school role to whoever owns the invited address, and these settings are what make a
+     confirmed email mean "read that inbox". The function also refuses sessions that did not sign
+     in by emailed code or link (JWT `amr` method `otp`, `magiclink` or `email/signup`).
    - Authentication → Emails: edit **both** "Magic link" (returning users) and **"Confirm
      signup"** (a new account's first email, while "Confirm email" is on) so each carries the
      code and a link back to the app, not to Supabase. The bodies and subjects are in

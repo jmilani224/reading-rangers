@@ -5,7 +5,7 @@
 -- and UNC (email never confirmed).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(74);
+select plan(91);
 
 -- ------------------------------------------------------------------ fixture (as postgres)
 insert into auth.users (id, email, email_confirmed_at) values
@@ -15,7 +15,8 @@ insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-000000000ca0', 'teacher-a@school.test', now()),
   ('00000000-0000-0000-0000-000000000fa0', 'parent-a@home.test', now()),
   ('00000000-0000-0000-0000-000000000ee0', 'New.Teacher@School.test', now()),
-  ('00000000-0000-0000-0000-000000000ec0', 'unconfirmed@school.test', null);
+  ('00000000-0000-0000-0000-000000000ec0', 'unconfirmed@school.test', null),
+  ('00000000-0000-0000-0000-000000000e10', 'later@school.test', now());
 
 insert into public.district_admins (user_id) values ('00000000-0000-0000-0000-000000000da0');
 
@@ -294,13 +295,18 @@ insert into public.staff_invites (school_id, email, role, expires_at) values
   ('10000000-0000-0000-0000-0000000013bb', 'new.teacher@school.test', 'teacher', now() - interval '1 day');
 
 -- ------------------------------------------------------------------ claiming invites
+-- Sessions signed in with an emailed code carry amr method "otp".
 set local role authenticated;
-set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000ec0"}';
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000ec0", "amr": [{"method": "otp", "timestamp": 1}]}';
 select is(public.claim_my_invites(), 0, 'an unconfirmed email claims nothing');
 select is((select count(*)::int from public.school_staff
            where user_id = '00000000-0000-0000-0000-000000000ec0'), 0, 'and gets no role');
 
-set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000ee0"}';
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000ee0", "amr": [{"method": "password", "timestamp": 1}]}';
+select is(public.claim_my_invites(), 0, 'a password session claims nothing, even on a confirmed account');
+select is((select count(*)::int from public.school_staff where user_id = auth.uid()), 0, 'and gets no role');
+
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000ee0", "amr": [{"method": "otp", "timestamp": 1}]}';
 select is(public.claim_my_invites(), 1, 'a confirmed email claims its open invite (any letter case)');
 select results_eq($$select school_id, role from public.school_staff where user_id = auth.uid()$$,
   $$values ('10000000-0000-0000-0000-0000000013aa'::uuid, 'teacher'::text)$$,
@@ -313,6 +319,58 @@ select is((select display_name from public.profiles where id = auth.uid()), 'Ms.
 select is(public.claim_my_invites(), 0, 'claiming again does nothing');
 select results_eq($$select first_name from public.students order by 1$$,
   $$values ('Ada'::text), ('Alan'), ('Grace')$$, 'the new teacher sees their class''s students');
+reset role;
+
+-- ------------------------------------------------------------------ removed staff stay removed
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000aa0"}';
+select is(public.import_roster('20000000-0000-0000-0000-0000000013aa', $$[
+    {"row": 2, "first_name": "Ada", "last_name": "Lovelace", "grade": 1, "class_name": "Ms. Rivera",
+     "teacher_email": "new.teacher@school.test"}
+  ]$$, true) ->> 'invites', '0', 'a roster import does not re-invite a teacher who already teaches the class');
+select throws_like($$select public.invite_staff('10000000-0000-0000-0000-0000000013aa', 'teacher-a@school.test', 'teacher')$$,
+  '%already has this role%', 'inviting someone already on staff is refused');
+select lives_ok($$select public.invite_staff('10000000-0000-0000-0000-0000000013aa', 'new.teacher@school.test',
+    'teacher', (select id from public.classes where name = 'Mr. Chen'))$$,
+  'a teacher can be invited to a second class');
+select lives_ok($$delete from public.school_staff where user_id = '00000000-0000-0000-0000-000000000ee0'$$,
+  'the admin removes the teacher from staff');
+select is((select count(*)::int from public.staff_invites
+           where email = 'new.teacher@school.test' and accepted_at is null), 0,
+  'removing someone from staff withdraws their open invites');
+select is(public.import_roster('20000000-0000-0000-0000-0000000013aa', $$[
+    {"row": 2, "first_name": "Ada", "last_name": "Lovelace", "grade": 1, "class_name": "Ms. Rivera",
+     "teacher_email": "new.teacher@school.test"}
+  ]$$, false) ->> 'invites', '0', 're-importing an old file does not re-invite a removed teacher');
+
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000ee0", "amr": [{"method": "otp", "timestamp": 1}]}';
+select is(public.claim_my_invites(), 0, 'the removed teacher''s next sign-in claims nothing');
+select is((select count(*)::int from public.students), 0, 'and they see no children');
+
+-- An invite outlives nothing its sender lost: AA invites, then loses admin.
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000aa0"}';
+select lives_ok($$select public.invite_staff('10000000-0000-0000-0000-0000000013aa', 'later@school.test', 'teacher',
+    null, E'Ms. Later\uFEFF')$$, 'an admin invites someone, with a byte-order mark in the name');
+select is((select display_name from public.staff_invites where email = 'later@school.test'), 'Ms. Later',
+  'names are tidied of the same spaces the profile name rule rejects');
+reset role;
+delete from public.school_staff where user_id = '00000000-0000-0000-0000-000000000aa0';
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000e10", "amr": [{"method": "otp", "timestamp": 1}]}';
+select is(public.claim_my_invites(), 0, 'an invite from someone who is no longer an admin cannot be claimed');
+reset role;
+
+-- ------------------------------------------------------------------ deleting classes and events
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000da0"}';
+select lives_ok($$select public.invite_staff('10000000-0000-0000-0000-0000000013aa', 'lee@school.test', 'teacher',
+    (select id from public.classes where name = 'Ms. Rivera'))$$, 'one teacher invited to two classes');
+select lives_ok($$select public.invite_staff('10000000-0000-0000-0000-0000000013aa', 'lee@school.test', 'teacher')$$,
+  'and to the school with no class');
+select lives_ok($$delete from public.events where id = '20000000-0000-0000-0000-0000000013aa'$$,
+  'deleting an event with invites to its classes works');
+select is((select count(*)::int from public.staff_invites where email = 'lee@school.test'), 1,
+  'the class invites go with the classes; the school-wide one stays');
 reset role;
 
 select * from finish();
