@@ -57,8 +57,9 @@ build guard below.
    - Authentication → Emails: edit **both** "Magic link" (returning users) and **"Confirm
      signup"** (a new account's first email, while "Confirm email" is on) so each carries the
      code and a link back to the app, not to Supabase. The bodies and subjects are in
-     `docs/email-templates/` (see `docs/EMAIL.md` step 7); each link is
-     `{{ .SiteURL }}/?token_hash={{ .TokenHash }}&type=email` (`type=signup` in Confirm signup). The app exchanges the hash itself, so no session
+     `docs/email-templates/` (see `docs/EMAIL.md` step 7). Each link is
+     `{{ .SiteURL }}/?token_hash={{ .TokenHash }}&type=email`
+     (`type=signup` in Confirm signup). The app exchanges the hash itself, so no session
      token is put in the URL or browser history, and an email scanner that opens the link without
      running the page cannot use it up. Editing templates may need custom SMTP first (#18).
    - Until then the default emails carry Supabase's own link only. It still works (the app reads

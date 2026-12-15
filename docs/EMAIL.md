@@ -133,8 +133,9 @@ through in under 6 hours (both worked out with a script). Raise it only with a p
 First versions were done 2026-12-15. They were one line of text and one link, and Microsoft 365
 put the first one in junk. mail-tester.com scored it 7.2/10: authentication all passed, but the
 body was 6% text (-1.0), Brevo's tracking images have no alt text (-0.5), and the message is
-HTML only (-0.1). Two more deductions fade or are outside our control: a domain registered in the
-last 14 days (-1.0, fades) and Brevo's bounce domain and shared IP (-0.75).
+HTML only (-0.1). Two more fade or are outside our control: a domain registered in the last 14
+days (-1.0, fades) and Brevo's bounce domain (-0.25). Brevo's shared IP is on one blocklist
+(SWINOG, -0.5) and one allowlist (Hostkarma, +0.5), so those cancel.
 
 Fuller versions, with a plain subject, the code first, a short "who sent this and why" and a
 button that opens the "Finish signing in" page, are in `docs/email-templates/`. In Supabase →
