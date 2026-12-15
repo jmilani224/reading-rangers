@@ -5,6 +5,7 @@ import { supabaseConfig } from './lib/supabase.ts'
 import { useSession } from './lib/session.ts'
 import { parseRoute } from './domain/routes.ts'
 import { usePathname } from './lib/router.ts'
+import ClassPage from './pages/ClassPage.tsx'
 import District from './pages/District.tsx'
 import FinishSignIn from './pages/FinishSignIn.tsx'
 import Home from './pages/Home.tsx'
@@ -113,6 +114,8 @@ function SignedIn({ userId, email, notice }: { userId: string; email: string; no
       return <District userId={userId} />
     case 'school':
       return <SchoolSetup key={route.slug} slug={route.slug} userId={userId} />
+    case 'class':
+      return <ClassPage key={route.classId} slug={route.slug} classId={route.classId} userId={userId} />
     case 'not-found':
       return <NotFound />
   }

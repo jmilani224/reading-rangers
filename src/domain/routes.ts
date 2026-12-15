@@ -6,24 +6,29 @@ export type Route =
   | { page: 'home' }
   | { page: 'district' }
   | { page: 'school'; slug: string }
+  | { page: 'class'; slug: string; classId: string }
   | { page: 'not-found'; path: string }
 
 // Same shape as the schools.slug check in the #4 migration.
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** Reads a pathname such as `/school/lincoln-elementary/`. Trailing slashes are ignored. */
 export function parseRoute(pathname: string): Route {
   const parts = pathname.split('/').filter((part) => part !== '')
   if (parts.length === 0) return { page: 'home' }
   if (parts.length === 1 && parts[0] === 'district') return { page: 'district' }
-  if (parts.length === 2 && parts[0] === 'school') {
+  if ((parts.length === 2 || parts.length === 4) && parts[0] === 'school') {
     let slug: string
     try {
       slug = decodeURIComponent(parts[1]).toLowerCase()
     } catch {
       return { page: 'not-found', path: pathname }
     }
-    if (SLUG.test(slug)) return { page: 'school', slug }
+    if (!SLUG.test(slug)) return { page: 'not-found', path: pathname }
+    if (parts.length === 2) return { page: 'school', slug }
+    const classId = parts[3].toLowerCase()
+    if (parts[2] === 'class' && UUID.test(classId)) return { page: 'class', slug, classId }
   }
   return { page: 'not-found', path: pathname }
 }
@@ -36,6 +41,8 @@ export function routePath(route: Exclude<Route, { page: 'not-found' }>): string 
       return '/district'
     case 'school':
       return `/school/${route.slug}`
+    case 'class':
+      return `/school/${route.slug}/class/${route.classId}`
   }
 }
 

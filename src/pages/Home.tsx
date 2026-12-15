@@ -38,6 +38,15 @@ export default function Home({
       .then((data) => {
         invitesAccepted.current += data.invitesAccepted
         if (!cancelled) setState({ status: 'ready', data: { ...data, invitesAccepted: invitesAccepted.current } })
+        // A superseded load that accepted invites may finish after the newer one already showed
+        // its result (which found nothing left to accept); fold its count into what is shown, and
+        // reload so the new role is listed too.
+        else if (data.invitesAccepted > 0) {
+          setState((before) =>
+            before.status === 'ready' ? { status: 'ready', data: { ...before.data, invitesAccepted: invitesAccepted.current } } : before,
+          )
+          setReloads((n) => n + 1)
+        }
       })
       .catch((caught: unknown) => {
         console.error('Loading the home page failed', caught)

@@ -2,15 +2,20 @@ import { useEffect, useState } from 'react'
 import AppShell from '../components/AppShell.tsx'
 import Link from '../components/Link.tsx'
 import type { ClassSummary } from '../domain/setup.ts'
+import ClassesSection from './school/ClassesSection.tsx'
+import StaffSection from './school/StaffSection.tsx'
+import { loadStaff, type StaffData } from './school/staffData.ts'
 import { getSupabase } from '../lib/supabase.ts'
 import EventForm, { type EventRow } from './school/EventForm.tsx'
 import RosterImport from './school/RosterImport.tsx'
 import SignOff from './school/SignOff.tsx'
 
-// School setup (#13, spec "Screens" 2), in the order the work happens: event, roster, sign-off.
-// Classes and staff come in the next change. RLS is the boundary: schools_select returns the
-// school only to its members, and every write here is an events policy or a database function
-// that checks private.is_school_admin. The admin check below only picks which message to show.
+// School setup (#13, spec "Screens" 2), in the order the work happens: event, roster, classes,
+// staff, sign-off. RLS is the boundary: schools_select returns the school only to its members, and
+// every write here is an RLS policy or a database function that checks private.is_school_admin. The admin check below only picks which message to show.
+
+/** A class of the current event, with what the school page shows about it. */
+export type ClassInfo = ClassSummary & { id: string; grade: number; code: string | null; teacherIds: string[] }
 
 export type School = { id: string; name: string; slug: string; timezone: string }
 
@@ -18,7 +23,8 @@ export type SetupData = {
   school: School
   /** The school's latest event (by start date), if it has one. */
   event: EventRow | null
-  classes: ClassSummary[]
+  classes: ClassInfo[]
+  staff: StaffData
   /** Who approved the roster, in words ("you", a name, or "another admin"). */
   approvedBy: string | null
 }
@@ -84,11 +90,25 @@ export default function SchoolSetup({ slug, userId }: { slug: string; userId: st
       {state.status === 'ready' && (
         <>
           <h1>{state.data.school.name}</h1>
-          <p className="hint">Set up the read-a-thon in this order: the event, then the roster, then sign it off.</p>
+          <p className="hint">Set up the read-a-thon in this order: the event, the roster, classes, staff, then sign the roster off.</p>
           <EventForm key={state.data.event?.id ?? 'new'} school={state.data.school} event={state.data.event} onSaved={reload} />
           {state.data.event ? (
             <>
               <RosterImport event={state.data.event} onImported={reload} />
+              <ClassesSection
+                school={state.data.school}
+                event={state.data.event}
+                classes={state.data.classes}
+                staff={state.data.staff}
+                onChanged={reload}
+              />
+              <StaffSection
+                school={state.data.school}
+                event={state.data.event}
+                classes={state.data.classes}
+                staff={state.data.staff}
+                onChanged={reload}
+              />
               <SignOff
                 event={state.data.event}
                 timeZone={state.data.school.timezone}
@@ -98,7 +118,7 @@ export default function SchoolSetup({ slug, userId }: { slug: string; userId: st
               />
             </>
           ) : (
-            <p className="hint">Create the event first. The roster and sign-off steps appear once it exists.</p>
+            <p className="hint">Create the event first. The other steps appear once it exists.</p>
           )}
         </>
       )}
@@ -129,19 +149,22 @@ async function loadSetup(slug: string, userId: string): Promise<LoadState> {
     .limit(1)
   if (events.error) throw new Error(events.error.message)
   const event = events.data[0] ?? null
-  if (!event) return { status: 'ready', data: { school: school.data, event: null, classes: [], approvedBy: null } }
+  if (!event) return { status: 'ready', data: { school: school.data, event: null, classes: [], staff: { members: [], invites: [] }, approvedBy: null } }
 
   // Counts come from the database (embedded aggregates), so the page never pages through
   // students; the filters apply to the counted rows only.
-  const classes = await supabase
-    .from('classes')
-    .select('id, name, students(count), class_teachers(count), staff_invites(count)')
-    .eq('school_id', schoolId)
-    .eq('event_id', event.id)
-    .eq('students.active', true)
-    .is('staff_invites.accepted_at', null)
-    .gt('staff_invites.expires_at', new Date().toISOString())
-    .order('name')
+  const [classes, staffData] = await Promise.all([
+    supabase
+      .from('classes')
+      .select('id, name, grade, students(count), teacher_rows:class_teachers(user_id), staff_invites(count), class_codes(code)')
+      .eq('school_id', schoolId)
+      .eq('event_id', event.id)
+      .eq('students.active', true)
+      .is('staff_invites.accepted_at', null)
+      .gt('staff_invites.expires_at', new Date().toISOString())
+      .order('name'),
+    loadStaff(schoolId),
+  ])
   if (classes.error) throw new Error(classes.error.message)
   const count = (rows: { count: number }[]) => rows[0]?.count ?? 0
 
@@ -163,10 +186,15 @@ async function loadSetup(slug: string, userId: string): Promise<LoadState> {
       school: school.data,
       event,
       approvedBy,
+      staff: staffData,
       classes: classes.data.map((row) => ({
+        id: row.id,
         name: row.name,
+        grade: row.grade,
+        code: row.class_codes[0]?.code ?? null,
+        teacherIds: row.teacher_rows.map((teacher) => teacher.user_id),
         activeStudents: count(row.students),
-        teachers: count(row.class_teachers),
+        teachers: row.teacher_rows.length,
         pendingInvites: count(row.staff_invites),
       })),
     },

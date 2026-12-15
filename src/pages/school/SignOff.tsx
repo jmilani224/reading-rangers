@@ -45,7 +45,7 @@ export default function SignOff({
 
   return (
     <section className="card stack" aria-labelledby="signoff-heading">
-      <h2 id="signoff-heading">3. Sign off the roster</h2>
+      <h2 id="signoff-heading">5. Sign off the roster</h2>
       <ul className="plain">
         {items.map((item) => (
           <li key={item.key} className={item.ok ? 'check-ok' : 'check-no'}>

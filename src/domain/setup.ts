@@ -2,6 +2,14 @@
 // a roster may be signed off (import_roster, approve_roster); these only turn its answers and the
 // rows it returned into words and checklists for the page (CLAUDE.md rule 6).
 
+/** "K" for kindergarten, otherwise the number. */
+export function gradeLabel(grade: number): string {
+  return grade === 0 ? 'K' : String(grade)
+}
+
+/** Grades a class or student can have, as the database allows (0 to 5). */
+export const GRADES = [0, 1, 2, 3, 4, 5] as const
+
 export type ImportProblem = { row: number; message: string }
 
 export type RosterImportResult =
@@ -19,6 +27,10 @@ export type RosterImportResult =
       inviteEmails: string[]
       teacherEmailsSkipped: { className: string; email: string }[]
     }
+
+export type StaffImportResult =
+  | { ok: false; dryRun: boolean; problems: ImportProblem[] }
+  | { ok: true; dryRun: boolean; invites: number; emails: string[] }
 
 type Json = unknown
 
@@ -75,6 +87,14 @@ export function readRosterImportResult(value: Json): RosterImportResult {
       isObject(item) ? { className: str(item.class_name), email: str(item.email) } : bad(),
     ),
   }
+}
+
+/** Reads import_staff_invites's JSON answer. */
+export function readStaffImportResult(value: Json): StaffImportResult {
+  if (!isObject(value) || typeof value.ok !== 'boolean') bad()
+  const dryRun = value.dry_run === true
+  if (!value.ok) return { ok: false, dryRun, problems: problems(value.problems) }
+  return { ok: true, dryRun, invites: num(value.invites), emails: list(value.emails, str) }
 }
 
 function plural(n: number, one: string, many: string): string {
