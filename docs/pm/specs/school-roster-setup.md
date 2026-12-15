@@ -31,7 +31,7 @@ A1 to A16.
 |---|------------|-----------------------|
 | A17 | The school (or the PTA lead) gives us a **spreadsheet saved as CSV** with at least first name, last name, grade and teacher (or class) name. Column names vary, so the app recognises common spellings ("First Name", "Student First", "Teacher", "Homeroom", "Gr"). Any other column (birthdate, student id, address) is **dropped in the browser and never sent** (A2). | A different format means a new parser, not a schema change. |
 | A18 | **A class is identified by its name within the event**, usually the teacher's name ("Ms. Rivera"). The import creates a class the first time it sees a name. A class's grade is its students' most common grade (ties go to the lower grade); students keep their own grade (A16). | Admin renames a class or edits its grade. |
-| A19 | **Staff join by email invite.** An admin types a teacher's email (and optionally their class); when that person signs in with that email, they become a teacher there. Until then the invite waits, for 30 days. **No invite email is sent in v1**: the admin tells the teacher to sign in at reading-rangers.app. | Sending an invite email later needs an edge function and the Brevo API key; it does not change the data. |
+| A19 | **Staff join by email invite** (no invite email in v1 confirmed by Joel, 2026-12-15). An admin types a teacher's email (and optionally their class); when that person signs in with that email, they become a teacher there. Until then the invite waits, for 30 days. **No invite email is sent in v1**: the admin tells the teacher to sign in at reading-rangers.app. | Sending an invite email later needs an edge function and the Brevo API key; it does not change the data. |
 | A20 | Teachers can be invited three ways, all making the same invites: one at a time, a **staff CSV** (email, class name, optional display name; Joel, 2026-12-15), or a teacher email column in the roster file. The staff CSV goes through the same parse-in-browser, dry-run-in-database path as the roster, via `import_staff_invites(p_school, p_rows, p_dry_run)`. **No account is created ahead of time**: an invite is only a promise of a role, and the teacher's first sign-in (code or link sent to that inbox) both creates the account and proves they own the email. Typing a teacher's email therefore gives nobody else anything; pre-creating accounts would need the server-only `service_role` key and adds no safety. | None. |
 | A21 | **Re-importing adds and updates, never deletes.** A student is matched by class plus first and last name (ignoring case and extra spaces). Students in the database but missing from the new file are listed as "not in this file" and the admin chooses whether to mark them as left (`active = false`, A13's minutes stay). Moving a child between classes is done on the student, not by re-import. | A "replace the roster" mode later. |
 | A22 | **Roster sign-off** means the school admin confirms the roster is right for this event. Until it is signed off, **class codes do not work** (#6 enforces this). After sign-off the admin can still add, fix or mark students as left, because children join mid-year. The sign-off records who and when; the admin can reopen it. | Remove the gate in #6's claim function. |
@@ -159,8 +159,8 @@ For the PTA lead and school (add to #16):
 
 For Joel:
 
-5. Invites without an email (A19): fine for v1, or should we send invite emails now (an edge
-   function and the Brevo API, still free)?
+5. ~~Invites without an email (A19)~~ **Decided 2026-12-15 (Joel):** no invite emails in v1; admins
+   tell staff outside the app at launch.
 6. Should a teacher be able to add a missing student to their own class, or only the admin? Assumed
    admin only.
 
