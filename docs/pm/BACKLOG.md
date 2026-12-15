@@ -16,7 +16,6 @@ Event starts **April 2027**.
 ## Before launch
 
 ### Foundations
-- **#5** Email sign-in with Supabase Auth (Google/Apple later) · Feature · P1 · IN_PROGRESS (2026-12-09)
 - **#18** Custom email (SMTP) for Supabase Auth, so sign-in emails reach parents, not only the Supabase team · Tech Debt · P1 · Due before: #6 goes live
 - **#17** Move Supabase to Pro ($25/month) and separate previews from real data, before real family data arrives · Tech Debt · P0 · Due before: #13 loads a real roster
 
@@ -31,7 +30,7 @@ Event starts **April 2027**.
 
 ### Leaderboards and comms
 - **#11** Leaderboards (signed-in only): readers by class/grade/school, donations by class/grade · Feature · P1 · SPEC_NEEDED · Blocked by: #7, #10
-- **#12** Email reminders and transactional email provider · Feature · P2 · Blocked by: #5
+- **#12** Email reminders and transactional email provider · Feature · P2 · Blocked by: #18
 
 ### Admin
 - **#13** School and roster setup, PTA lead roster sign-off · Feature · P1 · SPEC_NEEDED
@@ -51,6 +50,7 @@ Event starts **April 2027**.
 
 ## Recently completed
 
+- 2026-12-15 · #5 Email sign-in: passwordless code or link, sign-out, account home page with editable name and roles; display-name migration applied, security advisor 0 ERRORs (PR #12)
 - 2026-12-09 · #4 Data model and RLS: 12 tables, 85 pgTAP tests, generated types, goal math; migration applied, security advisor 0 ERRORs (PR #10)
 - 2026-12-01 · #2 Cloudflare hosting (Workers Builds) and the reading-rangers.app domain, build guard, security headers, `/ship` deploy check (PR #6)
 - 2026-11-10 · #3 App skeleton: Vite + React + TypeScript, supabase-js, oxlint, Vitest, CI build (PR #4)
