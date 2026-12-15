@@ -129,10 +129,26 @@ Supabase starts custom SMTP at 30 emails an hour. Set "emails sent per hour" to 
 rate a burst takes 7.5 hours to reach Brevo's 300 a day, and a 225-email kickoff day still gets
 through in under 6 hours (both worked out with a script). Raise it only with a paid Brevo plan.
 
-### 7. Email templates (`docs/DEPLOY.md` step 5, items 3 and 4) (done)
-These can be edited now. Update **Magic link** and **Confirm signup** so each carries the code and
-the `token_hash` link, as written in DEPLOY step 5. Keep them short and plain, with no
-marketing, as Supabase advises for deliverability.
+### 7. Email templates (`docs/DEPLOY.md` step 5, items 3 and 4)
+First versions were done 2026-12-15. They were one line of text and one link, and Microsoft 365
+put the first one in junk. mail-tester.com scored it 7.2/10: authentication all passed, but the
+body was 6% text (-1.0), Brevo's tracking images have no alt text (-0.5), and the message is
+HTML only (-0.1). Two more deductions fade or are outside our control: a domain registered in the
+last 14 days (-1.0, fades) and Brevo's bounce domain and shared IP (-0.75).
+
+Fuller versions, with a plain subject, the code first, a short "who sent this and why" and a
+button that opens the "Finish signing in" page, are in `docs/email-templates/`. In Supabase →
+Authentication → Emails, paste each into its template's **Message body** and set its subject:
+
+| Template | Subject | File |
+|---|---|---|
+| Magic link | `Your Reading Rangers sign-in code` | `docs/email-templates/magic-link.html` |
+| Confirm signup | `Welcome to Reading Rangers: your sign-in code` | `docs/email-templates/confirm-signup.html` |
+
+They use Supabase's `{{ .Token }}`, `{{ .TokenHash }}`, `{{ .SiteURL }}` and `{{ .Email }}`.
+Keep the link's `type=email` (Magic link) and `type=signup` (Confirm signup). Keep them plain,
+with no images or marketing. After changing them, send one to a fresh mail-tester.com address
+and compare with the 7.2 above.
 
 ### 8. Check it (first test 2026-12-15)
 **Result:** a Gmail address worked. A work (Microsoft 365) address failed in three ways:
