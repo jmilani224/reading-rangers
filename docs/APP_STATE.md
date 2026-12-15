@@ -19,9 +19,15 @@ _Last updated: 2026-12-15_
   clearing a name once set.
 - Staff invites (#13, database only so far): a school admin's invite becomes a teacher or school
   admin role when that person signs in with the invited email (by emailed code or link), shown
-  as a notice on the home page. Invites, roster import with a preview, and roster sign-off exist
-  as database functions; the pages that call them are not built yet. The roster file reader
-  (`src/domain/roster.ts`) is built and tested but not on a page yet.
+  as a notice on the home page. Roster import with a preview, staff CSV invites and roster
+  sign-off exist as database functions; the school pages that call them are not built yet. The
+  roster file reader (`src/domain/roster.ts`) is built and tested but not on a page yet.
+- Pages and district setup (#13): the app has page addresses (`/`, `/district`,
+  `/school/<web address>`), and the home page links each admin role to its page. The district
+  page (district admin only) lists schools, adds a school (name, web address, time zone),
+  invites a school admin by email (no email is sent; "Copy sign-in instructions" gives text to
+  send yourself), cancels pending invites and removes a school admin. The school page so far
+  only shows the school's name to its staff; its setup sections come next.
 - Hosting (#2): live at https://reading-rangers.app (Cloudflare Workers Builds from `main`).
 - Database schema (#4): schools, staff, events, classes with join codes, students, parent links,
   reading logs and teacher class sessions, with RLS so each adult sees only their own children,
