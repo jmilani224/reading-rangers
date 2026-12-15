@@ -1,8 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { getSupabase } from '../lib/supabase.ts'
 import { describeAccess, type AccessLine, type StaffRole } from '../domain/access.ts'
 
-type Loaded = { displayName: string; access: AccessLine[] }
+type Loaded = { displayName: string; access: AccessLine[]; invitesAccepted: number }
 
 type LoadState =
   | { status: 'loading' }
@@ -27,12 +27,17 @@ export default function Home({
   const [reloads, setReloads] = useState(0)
   const [signOutError, setSignOutError] = useState<string | null>(null)
   const [signingOut, setSigningOut] = useState(false)
+  // Invites accepted by any load, including one whose result arrived after a re-run (React's
+  // development double run, or a reload while loading): the claim only happens once, so its
+  // count is kept here rather than lost with the cancelled result.
+  const invitesAccepted = useRef(0)
 
   useEffect(() => {
     let cancelled = false
     loadHome(userId)
       .then((data) => {
-        if (!cancelled) setState({ status: 'ready', data })
+        invitesAccepted.current += data.invitesAccepted
+        if (!cancelled) setState({ status: 'ready', data: { ...data, invitesAccepted: invitesAccepted.current } })
       })
       .catch((caught: unknown) => {
         console.error('Loading the home page failed', caught)
@@ -99,6 +104,13 @@ export default function Home({
         <>
           <h1>{state.data.displayName ? `Hi, ${state.data.displayName}` : 'Welcome'}</h1>
           <p className="hint">Signed in as {email}</p>
+          {state.data.invitesAccepted > 0 && (
+            <p role="status" className="message notice">
+              {state.data.invitesAccepted === 1
+                ? 'Your school invite was accepted. Your new role is listed below.'
+                : `${state.data.invitesAccepted} school invites were accepted. Your new roles are listed below.`}
+            </p>
+          )}
 
           <NameForm
             userId={userId}
@@ -119,7 +131,8 @@ export default function Home({
             ) : (
               <p>
                 Nothing is linked to your account yet. Soon you will enter your child’s class code here
-                to connect to them. Teachers: your school admin adds you to your class.
+                to connect to them. Teachers: ask your school admin to invite this email address, then
+                sign in again.
               </p>
             )}
           </section>
@@ -131,6 +144,12 @@ export default function Home({
 
 async function loadHome(userId: string): Promise<Loaded> {
   const supabase = getSupabase()
+  // First turn any staff invites for this email into roles (#13), so the lines below include them.
+  // The database decides everything: it only accepts invites for a confirmed email in a session
+  // signed in by emailed code or link, and returns how many it used (0 for most people).
+  const claimed = await supabase.rpc('claim_my_invites')
+  if (claimed.error) throw new Error(claimed.error.message)
+
   const [profile, districtAdmin, staff, links] = await Promise.all([
     supabase.from('profiles').select('display_name').eq('id', userId).maybeSingle(),
     supabase.from('district_admins').select('user_id').eq('user_id', userId).maybeSingle(),
@@ -150,6 +169,7 @@ async function loadHome(userId: string): Promise<Loaded> {
   })
   const linkRows = links.data ?? []
   return {
+    invitesAccepted: claimed.data,
     displayName: profile.data.display_name,
     access: describeAccess({
       isDistrictAdmin: districtAdmin.data !== null,
