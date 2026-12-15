@@ -210,6 +210,11 @@ begin
   if v_uid is null or v_email is null or not private.signed_in_by_email() then
     return 0;
   end if;
+  -- The app never uses passwords. A password on the account means someone may have registered
+  -- this address before its owner did, and could sign in with it after the owner claims a role.
+  if exists (select 1 from auth.users u where u.id = v_uid and coalesce(u.encrypted_password, '') <> '') then
+    raise exception 'This account has a password set, so it cannot accept a school invite. Please ask your school admin for help.';
+  end if;
   for r in select i.* from public.staff_invites i
            where i.email = v_email and i.accepted_at is null and i.expires_at > now()
              and (exists (select 1 from public.district_admins d where d.user_id = i.invited_by)
@@ -245,6 +250,10 @@ begin
    using auth.users u
    where u.id = old.user_id and i.email = lower(u.email) and i.accepted_at is null
      and i.school_id = old.school_id and i.role = old.role;
+  -- Their class assignments go too, so a later invite starts with no classes.
+  if old.role = 'teacher' then
+    delete from public.class_teachers where school_id = old.school_id and user_id = old.user_id;
+  end if;
   return old;
 end $$;
 
@@ -262,6 +271,8 @@ create trigger drop_invites after delete on public.school_staff
   for each row execute function private.drop_invites_on_staff_removal();
 create trigger drop_invites after delete on public.class_teachers
   for each row execute function private.drop_invites_on_class_removal();
+revoke all on function private.drop_invites_on_staff_removal(), private.drop_invites_on_class_removal()
+  from public;
 
 -- ---------------------------------------------------------------------------------------------
 -- Roster sign-off
@@ -401,20 +412,15 @@ begin
     return jsonb_build_object('ok', false, 'dry_run', p_dry_run, 'problems', v_problems);
   end if;
 
-  -- Teacher invites that are really new: not for someone who already teaches that class, and
-  -- not for an email ever invited to it before (waiting, or used). So re-importing an old file
-  -- never re-invites a teacher the admin has since removed; inviting them again is a deliberate
-  -- step on the staff page.
+  -- Teacher emails make invites only for classes this import creates. A class that already
+  -- exists gets its teachers on the staff page, so re-importing an old file can never quietly
+  -- re-invite a teacher the admin has since removed.
   drop table if exists pg_temp.roster_invites;
   create temp table roster_invites on commit drop as
   select distinct lower(i.class_name) as key, i.teacher_email as email
-    from pg_temp.roster_in i left join pg_temp.roster_classes rc on rc.key = lower(i.class_name)
+    from pg_temp.roster_in i
    where i.teacher_email is not null
-     and (rc.id is null
-          or not (private.holds_role(v_school, i.teacher_email, 'teacher', rc.id)
-                  or exists (select 1 from public.staff_invites a
-                             where a.school_id = v_school and a.email = i.teacher_email
-                               and a.role = 'teacher' and a.class_id = rc.id)));
+     and not exists (select 1 from pg_temp.roster_classes rc where rc.key = lower(i.class_name));
 
   -- New classes: first spelling seen; grade is the most common grade, ties to the lower grade.
   drop table if exists pg_temp.roster_new_classes;
@@ -491,7 +497,8 @@ end $$;
 
 -- ---------------------------------------------------------------------------------------------
 -- Staff CSV: many teacher invites at once (A20). Classes are looked up in the given event.
--- "invites" counts the invites made or renewed.
+-- "invites" counts the invites made or renewed and "emails" lists them, so the preview shows
+-- exactly who would be invited (and an old file's leavers stand out).
 --   {"row": 2, "email": "...", "class_name": "optional", "display_name": "optional"}
 -- ---------------------------------------------------------------------------------------------
 create function public.import_staff_invites(p_event uuid, p_rows jsonb, p_dry_run boolean)
@@ -503,6 +510,7 @@ declare
   v_problems jsonb;
   v_n integer;
   v_count integer;
+  v_emails jsonb;
 begin
   select school_id into v_school from public.events where id = p_event;
   if v_school is null or not private.is_school_admin(v_school) then
@@ -568,9 +576,11 @@ begin
      order by email, class_ids[1], row_no) d
    where not private.holds_role(v_school, d.email, 'teacher', d.class_id);
   select count(*) into v_count from pg_temp.staff_new;
+  select coalesce(jsonb_agg(distinct email), '[]') into v_emails from pg_temp.staff_new;
 
   if p_dry_run is distinct from false then
-    return jsonb_build_object('ok', true, 'dry_run', true, 'problems', '[]'::jsonb, 'invites', v_count);
+    return jsonb_build_object('ok', true, 'dry_run', true, 'problems', '[]'::jsonb, 'invites', v_count,
+                              'emails', v_emails);
   end if;
 
   insert into public.staff_invites (school_id, email, role, class_id, display_name, invited_by)
@@ -580,7 +590,8 @@ begin
                   invited_by = excluded.invited_by,
                   display_name = coalesce(excluded.display_name, public.staff_invites.display_name);
 
-  return jsonb_build_object('ok', true, 'dry_run', false, 'problems', '[]'::jsonb, 'invites', v_count);
+  return jsonb_build_object('ok', true, 'dry_run', false, 'problems', '[]'::jsonb, 'invites', v_count,
+                            'emails', v_emails);
 end $$;
 
 -- ---------------------------------------------------------------------------------------------

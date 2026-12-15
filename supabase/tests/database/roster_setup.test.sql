@@ -5,7 +5,7 @@
 -- and UNC (email never confirmed).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(91);
+select plan(98);
 
 -- ------------------------------------------------------------------ fixture (as postgres)
 insert into auth.users (id, email, email_confirmed_at) values
@@ -17,6 +17,8 @@ insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-000000000ee0', 'New.Teacher@School.test', now()),
   ('00000000-0000-0000-0000-000000000ec0', 'unconfirmed@school.test', null),
   ('00000000-0000-0000-0000-000000000e10', 'later@school.test', now());
+insert into auth.users (id, email, email_confirmed_at, encrypted_password) values
+  ('00000000-0000-0000-0000-000000000e20', 'squatted@school.test', now(), 'x-hash');
 
 insert into public.district_admins (user_id) values ('00000000-0000-0000-0000-000000000da0');
 
@@ -211,7 +213,8 @@ select is(public.import_staff_invites('20000000-0000-0000-0000-0000000013aa', $$
     {"row": 3, "email": "LEE@school.test", "class_name": "Mr. Chen"},
     {"row": 4, "email": "kim@school.test"}
   ]$$, true),
-  $${"ok": true, "dry_run": true, "problems": [], "invites": 2}$$::jsonb,
+  $${"ok": true, "dry_run": true, "problems": [], "invites": 2,
+     "emails": ["kim@school.test", "lee@school.test"]}$$::jsonb,
   'a staff CSV dry run counts invites, one per person and class');
 select is((select count(*)::int from public.staff_invites where email in ('lee@school.test', 'kim@school.test')), 0,
   'a staff CSV dry run writes nothing');
@@ -326,8 +329,8 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000aa0"}';
 select is(public.import_roster('20000000-0000-0000-0000-0000000013aa', $$[
     {"row": 2, "first_name": "Ada", "last_name": "Lovelace", "grade": 1, "class_name": "Ms. Rivera",
-     "teacher_email": "new.teacher@school.test"}
-  ]$$, true) ->> 'invites', '0', 'a roster import does not re-invite a teacher who already teaches the class');
+     "teacher_email": "someone.else@school.test"}
+  ]$$, true) ->> 'invites', '0', 'a roster import invites teachers only to classes it creates');
 select throws_like($$select public.invite_staff('10000000-0000-0000-0000-0000000013aa', 'teacher-a@school.test', 'teacher')$$,
   '%already has this role%', 'inviting someone already on staff is refused');
 select lives_ok($$select public.invite_staff('10000000-0000-0000-0000-0000000013aa', 'new.teacher@school.test',
@@ -338,6 +341,9 @@ select lives_ok($$delete from public.school_staff where user_id = '00000000-0000
 select is((select count(*)::int from public.staff_invites
            where email = 'new.teacher@school.test' and accepted_at is null), 0,
   'removing someone from staff withdraws their open invites');
+select is((select count(*)::int from public.class_teachers
+           where user_id = '00000000-0000-0000-0000-000000000ee0'), 0,
+  'and their class assignments');
 select is(public.import_roster('20000000-0000-0000-0000-0000000013aa', $$[
     {"row": 2, "first_name": "Ada", "last_name": "Lovelace", "grade": 1, "class_name": "Ms. Rivera",
      "teacher_email": "new.teacher@school.test"}
@@ -346,6 +352,23 @@ select is(public.import_roster('20000000-0000-0000-0000-0000000013aa', $$[
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000ee0", "amr": [{"method": "otp", "timestamp": 1}]}';
 select is(public.claim_my_invites(), 0, 'the removed teacher''s next sign-in claims nothing');
 select is((select count(*)::int from public.students), 0, 'and they see no children');
+
+-- Re-invited later to the school with no class, they do not get their old class back.
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000aa0"}';
+select lives_ok($$select public.invite_staff('10000000-0000-0000-0000-0000000013aa', 'new.teacher@school.test', 'teacher')$$,
+  'the admin deliberately re-invites the removed teacher, with no class');
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000ee0", "amr": [{"method": "otp", "timestamp": 1}]}';
+select is(public.claim_my_invites(), 1, 'they accept it');
+select is((select count(*)::int from public.students), 0, 'and still see none of their old class''s children');
+
+-- An account someone registered with a password for an invited address cannot claim.
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000aa0"}';
+select lives_ok($$select public.invite_staff('10000000-0000-0000-0000-0000000013aa', 'squatted@school.test', 'teacher')$$,
+  'an admin invites an address that has a password account');
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000e20", "amr": [{"method": "otp", "timestamp": 1}]}';
+select throws_like('select public.claim_my_invites()', '%has a password set%',
+  'an account with a password cannot claim, even signed in by code');
+select is((select count(*)::int from public.school_staff where user_id = auth.uid()), 0, 'and gets no role');
 
 -- An invite outlives nothing its sender lost: AA invites, then loses admin.
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000000aa0"}';
