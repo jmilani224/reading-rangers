@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
+import FamilyLinks from '../components/FamilyLinks.tsx'
 import { gradeLabel } from '../domain/setup.ts'
 import { getSupabase } from '../lib/supabase.ts'
 
 // The teacher home (#13, spec "Screens" 3): each class this teacher is assigned to, with its code
 // and students (first and last name, grade), read only. RLS limits every read to the teacher's
 // own classes (classes_select, class_codes_select and students_select use private.teaches_class,
-// which also needs a current school_staff row). Logging class sessions is #8.
+// which also needs a current school_staff row). Each student shows the adults linked to them, with
+// Remove (#6, FamilyLinks). Logging class sessions is #8.
 
 type TeacherClass = {
   id: string
@@ -87,22 +89,17 @@ export default function TeacherClasses({ userId }: { userId: string }) {
             Class code: <span className="code">{c.code ?? 'none yet'}</span>
           </p>
           <p className="hint">
-            Share this code only with your class’s families.{' '}
+            Share this code only with your class’s families. They sign in at reading-rangers.app and enter it
+            with their child’s name.{' '}
             {c.rosterApproved ? 'The roster is signed off.' : 'It works once the school admin signs off the roster.'}
           </p>
           {c.students.length === 0 ? (
             <p>No students in this class yet.</p>
           ) : (
-            <ul className="plain">
-              {c.students.map((student) => (
-                <li key={student.id} className="item">
-                  <span>
-                    {student.first_name} {student.last_name}
-                  </span>
-                  <span className="hint">Grade {gradeLabel(student.grade)}</span>
-                </li>
-              ))}
-            </ul>
+            <FamilyLinks
+              classId={c.id}
+              students={c.students.map((student) => ({ ...student, detail: `Grade ${gradeLabel(student.grade)}` }))}
+            />
           )}
         </section>
       ))}

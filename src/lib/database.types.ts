@@ -137,6 +137,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"link_attempts": {
+                  Row: {
+                    "attempted_at": string,"id": number,"succeeded": boolean,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempted_at"?: string,"id"?: never,"succeeded": boolean,"user_id": string
+                  }
+                  Update: {
+                    "attempted_at"?: string,"id"?: never,"succeeded"?: boolean,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"parent_links": {
                   Row: {
                     "created_at": string,"school_id": string,"status": string,"student_id": string,"user_id": string
@@ -289,8 +303,16 @@ isOneToOne: false
 "cancel_invite":
 { Args: { "p_invite": string }; Returns: undefined
                            },
+"claim_child":
+{ Args: { "p_code": string,"p_first_name": string,"p_last_name": string }; Returns: Json
+                           },
 "claim_my_invites":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"class_parent_links":
+{ Args: { "p_class": string }; Returns: {
+              "display_name": string,"linked_at": string,"student_id": string,"user_id": string
+            }[]
                            },
 "import_roster":
 { Args: { "p_dry_run": boolean,"p_event": string,"p_rows": Json }; Returns: Json
@@ -304,8 +326,16 @@ isOneToOne: false
 "log_class_session":
 { Args: { "p_class": string,"p_minutes": number,"p_read_on": string,"p_student_ids": (string)[] }; Returns: string
                            },
+"my_children":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "class_name": string,"first_name": string,"grade": number,"last_name": string,"linked_at": string,"other_adults": number,"school_name": string,"student_id": string
+            }[]
+                           },
 "regenerate_class_code":
 { Args: { "p_class": string }; Returns: string
+                           },
+"remove_parent_link":
+{ Args: { "p_student": string,"p_user": string }; Returns: undefined
                            },
 "set_student_preferences":
 { Args: { "p_goal_minutes": number,"p_hide_from_leaderboards": boolean,"p_student": string }; Returns: undefined
