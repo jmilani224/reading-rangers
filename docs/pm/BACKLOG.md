@@ -21,7 +21,6 @@ Event starts **April 2027**.
 - **#17** Move Supabase to Pro ($25/month) and separate previews from real data, before real family data arrives · Tech Debt · P0 · Due before: the first real roster import
 
 ### Families and reading
-- **#6** Class codes link parents to their children · Feature · P1 · IN_PROGRESS · SPEC_APPROVED ([spec](specs/class-codes.md)) · Codes work only after roster sign-off (#13); live only after #20 and #17
 - **#7** Log reading minutes, goals and progress · Feature · P1 · SPEC_NEEDED
 - **#8** Teacher sessions count toward student goals · Feature · P2 · Blocked by: #7
 
@@ -53,6 +52,7 @@ Event starts **April 2027**.
 
 ## Recently completed
 
+- 2026-12-17 · #6 Class codes: parents link a child with the class code and the child's name (same answer for every wrong try, 5 failed tries per 15 minutes, 4 adults per child, 8 children per adult); Your children with Unlink; teachers and admins see linked adults and can remove one. Migration applied, security advisor 0 ERRORs. Before real families get codes: #22, #20, #17 (PR #22)
 - 2026-12-17 · #13 School and roster setup: page addresses, district page (schools, admin invites), school setup (event, roster CSV import with database preview, classes and class pages, staff invites incl. staff CSV, roster sign-off), teacher home. Real rosters and staff still wait on backlog #17 and #20 (PRs #16-#20 and #21)
 - 2026-12-15 · #18 Sign-in email through Brevo on reading-rangers.app; links wait for a tap so mail scanners cannot use them; Gmail and Microsoft 365 work email tested. Joel still to check: link on a phone, and a first-time Outlook/school inbox in about a week (PR #14)
 - 2026-12-15 · #5 Email sign-in: passwordless code or link, sign-out, account home page with editable name and roles; display-name migration applied, security advisor 0 ERRORs (PR #12)
