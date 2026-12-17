@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import AppShell from '../components/AppShell.tsx'
 import Link from '../components/Link.tsx'
 import { getSupabase } from '../lib/supabase.ts'
+import TeacherClasses from './TeacherClasses.tsx'
 import { describeAccess, type AccessLine, type StaffRole } from '../domain/access.ts'
 
-type Loaded = { displayName: string; access: AccessLine[]; invitesAccepted: number }
+type Loaded = { displayName: string; access: AccessLine[]; invitesAccepted: number; isTeacher: boolean }
 
 type LoadState =
   | { status: 'loading' }
@@ -117,6 +118,8 @@ export default function Home({
               </p>
             )}
           </section>
+
+          {state.data.isTeacher && <TeacherClasses userId={userId} />}
         </>
       )}
     </AppShell>
@@ -151,6 +154,7 @@ async function loadHome(userId: string): Promise<Loaded> {
   const linkRows = links.data ?? []
   return {
     invitesAccepted: claimed.data,
+    isTeacher: staffRows.some((row) => row.role === 'teacher'),
     displayName: profile.data.display_name,
     access: describeAccess({
       isDistrictAdmin: districtAdmin.data !== null,
