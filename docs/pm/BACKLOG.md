@@ -18,7 +18,7 @@ Event starts **April 2027**.
 ### Foundations
 - **#19** CAPTCHA (Cloudflare Turnstile) on sign-in so bots cannot make us send email · Feature · P2
 - **#20** Block password sign-in (Supabase Auth hook) so nobody can pre-register a teacher's or parent's address with a password · Tech Debt · P1 · Due before: real staff or families sign up (#13, #6)
-- **#17** Move Supabase to Pro ($25/month) and separate previews from real data, before real family data arrives · Tech Debt · P0 · Due before: #13 loads a real roster
+- **#17** Move Supabase to Pro ($25/month) and separate previews from real data, before real family data arrives · Tech Debt · P0 · Due before: the first real roster import
 
 ### Families and reading
 - **#6** Class codes link parents to their children · Feature · P1 · SPEC_NEEDED · Codes work only after roster sign-off (#13)
@@ -34,7 +34,7 @@ Event starts **April 2027**.
 - **#12** Email reminders (reuse Brevo from #18) · Feature · P2
 
 ### Admin
-- **#13** School and roster setup, PTA lead roster sign-off · Feature · P1 · SPEC_APPROVED 2026-12-15 ([spec](specs/school-roster-setup.md)) · IN_PROGRESS · Real roster waits on #17
+- **#21** Database check that a student can only move to a class in the same school and event (today only the page limits it; a district admin could move one across schools by API) · Tech Debt · P2
 - **#14** Sponsor pages, tiers and emailed click reports · Feature · P2 · SPEC_NEEDED
 
 ### Design
@@ -42,8 +42,7 @@ Event starts **April 2027**.
 
 ## Waiting on PTA
 
-- **#16** Replies on the requirements doc (doc written 2026-11-06; no reply as of 2026-11-10) · PTA Decision · P1
-- **#13** Roster questions (asked in the spec, 2026-12-15): will the school share a roster and who approves it (FERPA); its columns and whether it has teacher emails; who the school admin(s) are; who updates it when a child joins or leaves · PTA Decision · P1
+- **#16** Replies on the requirements doc (doc written 2026-11-06; no reply as of 2026-11-10), plus the roster questions from the #13 spec: will the school share a roster and who approves it (FERPA); its columns and whether it has teacher emails; who the school admin(s) are; who updates it when a child joins or leaves · PTA Decision · P1
 
 ## After launch
 
@@ -52,6 +51,7 @@ Event starts **April 2027**.
 
 ## Recently completed
 
+- 2026-12-17 · #13 School and roster setup: page addresses, district page (schools, admin invites), school setup (event, roster CSV import with database preview, classes and class pages, staff invites incl. staff CSV, roster sign-off), teacher home. Real rosters and staff still wait on backlog #17 and #20 (PRs #16-#20 and #21)
 - 2026-12-15 · #18 Sign-in email through Brevo on reading-rangers.app; links wait for a tap so mail scanners cannot use them; Gmail and Microsoft 365 work email tested. Joel still to check: link on a phone, and a first-time Outlook/school inbox in about a week (PR #14)
 - 2026-12-15 · #5 Email sign-in: passwordless code or link, sign-out, account home page with editable name and roles; display-name migration applied, security advisor 0 ERRORs (PR #12)
 - 2026-12-09 · #4 Data model and RLS: 12 tables, 85 pgTAP tests, generated types, goal math; migration applied, security advisor 0 ERRORs (PR #10)

@@ -2,7 +2,7 @@
 
 What is actually built today. Update it in the same PR as any change to what users can do.
 
-_Last updated: 2026-12-15_
+_Last updated: 2026-12-17_
 
 ## Built
 
@@ -38,8 +38,9 @@ _Last updated: 2026-12-15_
      invite; school admins listed read only;
   5. a sign-off checklist (students, classes without a signed-in teacher, empty classes), and
      approve or reopen the roster, showing who approved it and when.
-  Teachers and parents who open these pages are told they are for school admins. The teacher
-  home is not built yet.
+  Teachers and parents who open these pages are told they are for school admins.
+- Teacher home (#13): a teacher's home page shows each class they are assigned to, with its
+  school, event, grade, class code, whether the roster is signed off, and active students (first and last name, grade), read only.
 - Hosting (#2): live at https://reading-rangers.app (Cloudflare Workers Builds from `main`).
 - Database schema (#4): schools, staff, events, classes with join codes, students, parent links,
   reading logs and teacher class sessions, with RLS so each adult sees only their own children,
