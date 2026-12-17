@@ -21,7 +21,7 @@ Event starts **April 2027**.
 - **#17** Move Supabase to Pro ($25/month) and separate previews from real data, before real family data arrives · Tech Debt · P0 · Due before: the first real roster import
 
 ### Families and reading
-- **#6** Class codes link parents to their children · Feature · P1 · SPEC_NEEDED · Codes work only after roster sign-off (#13)
+- **#6** Class codes link parents to their children · Feature · P1 · SPEC_WRITTEN ([spec](specs/class-codes.md)) · Codes work only after roster sign-off (#13); live only after #20 and #17
 - **#7** Log reading minutes, goals and progress · Feature · P1 · SPEC_NEEDED
 - **#8** Teacher sessions count toward student goals · Feature · P2 · Blocked by: #7
 
@@ -42,7 +42,7 @@ Event starts **April 2027**.
 
 ## Waiting on PTA
 
-- **#16** Replies on the requirements doc (doc written 2026-11-06; no reply as of 2026-11-10), plus the roster questions from the #13 spec: will the school share a roster and who approves it (FERPA); its columns and whether it has teacher emails; who the school admin(s) are; who updates it when a child joins or leaves · PTA Decision · P1
+- **#16** Replies on the requirements doc (doc written 2026-11-06; no reply as of 2026-11-10), plus the roster questions from the #13 spec: will the school share a roster and who approves it (FERPA); its columns and whether it has teacher emails; who the school admin(s) are; who updates it when a child joins or leaves; plus the #6 class code questions (custody and teacher approval, how codes reach families, teacher-made links) · PTA Decision · P1
 
 ## After launch
 
