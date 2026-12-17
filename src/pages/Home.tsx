@@ -3,9 +3,10 @@ import AppShell from '../components/AppShell.tsx'
 import Link from '../components/Link.tsx'
 import { getSupabase } from '../lib/supabase.ts'
 import TeacherClasses from './TeacherClasses.tsx'
-import { describeAccess, type AccessLine, type StaffRole } from '../domain/access.ts'
+import YourChildren from './YourChildren.tsx'
+import { describeAccess, type AccessInput, type StaffRole } from '../domain/access.ts'
 
-type Loaded = { displayName: string; access: AccessLine[]; invitesAccepted: number; isTeacher: boolean }
+type Loaded = { displayName: string; accessInput: AccessInput; invitesAccepted: number; isTeacher: boolean }
 
 type LoadState =
   | { status: 'loading' }
@@ -14,8 +15,8 @@ type LoadState =
 
 // The signed-in home page (#5): who you are and what this account can do. Every query filters by
 // the user's own id and RLS limits it to their own rows anyway (profiles, district_admins,
-// school_staff and parent_links policies in the #4 migration). Later items replace the "what's
-// next" section with real screens: class codes (#6), reading logs (#7), roster setup (#13).
+// school_staff and parent_links policies in the #4 migration). Parents link and see their children
+// in YourChildren (#6); teachers see their classes in TeacherClasses (#13).
 export default function Home({
   userId,
   email,
@@ -32,6 +33,9 @@ export default function Home({
   // development double run, or a reload while loading): the claim only happens once, so its
   // count is kept here rather than lost with the cancelled result.
   const invitesAccepted = useRef(0)
+  // Linked children as YourChildren last loaded them, so "Your account" stays in step after a
+  // link or unlink without reloading the whole page.
+  const [childCount, setChildCount] = useState<number | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -59,6 +63,18 @@ export default function Home({
       cancelled = true
     }
   }, [userId, reloads])
+
+  const access =
+    state.status !== 'ready'
+      ? []
+      : describeAccess(
+          childCount === null
+            ? state.data.accessInput
+            : {
+                ...state.data.accessInput,
+                linkedChildren: { ...state.data.accessInput.linkedChildren, active: childCount },
+              },
+        )
 
   return (
     <AppShell>
@@ -104,20 +120,22 @@ export default function Home({
 
           <section className="stack">
             <h2>Your account</h2>
-            {state.data.access.length > 0 ? (
+            {access.length > 0 ? (
               <ul>
-                {state.data.access.map((line) => (
+                {access.map((line) => (
                   <li key={line.key}>{line.link ? <Link to={line.link}>{line.text}</Link> : line.text}</li>
                 ))}
               </ul>
             ) : (
               <p>
-                Nothing is linked to your account yet. Soon you will enter your child’s class code here
-                to connect to them. Teachers: ask your school admin to invite this email address, then
-                sign in again.
+                Nothing is linked to your account yet. Families: link your child below with the class
+                code from their teacher. Teachers: ask your school admin to invite this email address,
+                then sign in again.
               </p>
             )}
           </section>
+
+          <YourChildren userId={userId} hasName={state.data.displayName !== ''} onCount={setChildCount} />
 
           {state.data.isTeacher && <TeacherClasses userId={userId} />}
         </>
@@ -156,14 +174,14 @@ async function loadHome(userId: string): Promise<Loaded> {
     invitesAccepted: claimed.data,
     isTeacher: staffRows.some((row) => row.role === 'teacher'),
     displayName: profile.data.display_name,
-    access: describeAccess({
+    accessInput: {
       isDistrictAdmin: districtAdmin.data !== null,
       staff: staffRows,
       linkedChildren: {
         active: linkRows.filter((link) => link.status === 'active').length,
         pending: linkRows.filter((link) => link.status === 'pending').length,
       },
-    }),
+    },
   }
 }
 

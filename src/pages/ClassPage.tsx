@@ -7,6 +7,7 @@ import type { Database } from '../lib/database.types.ts'
 import { schoolFilledByDatabase } from '../lib/rows.ts'
 import { getSupabase } from '../lib/supabase.ts'
 import { write, type ClassRow, type Student } from './class/classData.ts'
+import FamilyLinks from '../components/FamilyLinks.tsx'
 import { AddStudentForm, StudentRow } from './class/Students.tsx'
 import { GradeSelect } from './school/ClassesSection.tsx'
 import { loadStaff, staffLabel, type StaffMember } from './school/staffData.ts'
@@ -252,6 +253,12 @@ function ClassView({ data, onChanged }: { data: Loaded; onChanged: () => void })
           <p className="hint">To add a teacher who is not listed, invite them in the staff step on the school page.</p>
         )}
       </section>
+
+      {active.length > 0 && (
+        <div className="card">
+          <FamilyLinks classId={klass.id} students={active} headingLevel="h2" />
+        </div>
+      )}
 
       <section className="card stack" aria-labelledby="students-heading">
         <h2 id="students-heading">Students</h2>

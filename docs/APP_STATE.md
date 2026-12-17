@@ -41,11 +41,19 @@ _Last updated: 2026-12-17_
   Teachers and parents who open these pages are told they are for school admins.
 - Teacher home (#13): a teacher's home page shows each class they are assigned to, with its
   school, event, grade, class code, whether the roster is signed off, and active students (first and last name, grade), read only.
+- Class codes (#6): on the home page a signed-in adult links a child by typing the class code and
+  the child's first and last name as the school has them (case, accents, spaces and punctuation
+  ignored; not nicknames). Codes work once the school admin signs off the roster and until the
+  event's edit window closes. Every wrong answer gets the same message; 5 failed tries in 15 minutes
+  pause linking; a child can have 4 adults and an adult 8 children; the adult must have set their
+  name. "Your children" lists each linked child (grade, class, school, how many other adults are
+  linked, not who) with Unlink. Teachers (on their home page) and school admins (on the class page)
+  see which adults are linked to each child and can remove one; a removed adult cannot link that
+  child again unless a school admin deletes the removed link.
 - Hosting (#2): live at https://reading-rangers.app (Cloudflare Workers Builds from `main`).
 - Database schema (#4): schools, staff, events, classes with join codes, students, parent links,
   reading logs and teacher class sessions, with RLS so each adult sees only their own children,
-  class or school. Applied to the Supabase project on 2026-12-09. Only the home page reads it so
-  far (your own profile, roles and child links).
+  class or school. Applied to the Supabase project on 2026-12-09.
 - Project workflow: `/pm`, `/ship`, `/designer`, the code-reviewer and rls-auditor agents, the
   review gate (stop hook and CI job), and the backlog.
 

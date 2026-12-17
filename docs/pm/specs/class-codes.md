@@ -81,9 +81,10 @@ Joel's standing call (2026-12-01): build on written assumptions. Numbered on fro
 - **`class_parent_links(p_class uuid)`**: for the teacher of that class or the school admin, each
   active student with the display names of their linked adults and when each linked. Teachers can
   already read these rows (A12); one function saves the pages from joining three tables.
-- **Contract later, not here**: the existing DELETE policy still lets a teacher or admin delete a
-  link outright, which skips A33. The pages will only use `remove_parent_link`; narrowing the
-  policy to the parent's own rows is a follow-up migration after the pages ship (rule 7).
+- **`parent_links` DELETE policy narrowed** (no page used it yet): a parent deletes only their own
+  link and not one staff removed; a school admin may delete any link in their school (including a
+  removed one, to let that adult back); teachers remove only through `remove_parent_link`, which
+  keeps the block (A33). Decided while building, 2026-12-17, instead of a later contract migration.
 
 ### Screens
 
@@ -100,8 +101,7 @@ Joel's standing call (2026-12-01): build on written assumptions. Numbered on fro
    yet", with **Remove** next to each adult (confirm: "They won't be able to link again with this
    code."). A count at the top: "18 of 22 children have a family linked."
 3. **Class page, school admin** (#13 page): the same list and Remove.
-4. **Sign-off step** (#13): one line added: "Class codes start working once you approve the
-   roster."
+4. **Sign-off step** (#13): already says approving lets families join with class codes; no change.
 
 ### Emails
 
@@ -183,9 +183,8 @@ For Joel:
 3. Parent home: Your children and Add a child.
 4. Teacher home and admin class page: linked adults and Remove; the sign-off line.
 5. `docs/APP_STATE.md`.
-6. Follow-up migration narrowing the `parent_links` DELETE policy to the parent's own rows.
 
-Steps 1-5 can ship as one PR; step 6 is its own small PR after it.
+One PR (the DELETE policy is narrowed in the same migration).
 
 ## Approval checklist
 - [x] Joel approves this spec (2026-12-17)
