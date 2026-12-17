@@ -1,6 +1,8 @@
 # Spec: class codes link parents to their children (#6)
 
-Status: **SPEC_WRITTEN** 2026-12-17, awaiting Joel's approval.
+Status: **SPEC_APPROVED** by Joel, 2026-12-17, with the recommended answers (instant links, the
+limits as written, co-parents see a count). Families need no school address or school picker:
+the class code is unique across the district, so it identifies the school (A35).
 
 ## Why
 
@@ -38,6 +40,7 @@ Joel's standing call (2026-12-01): build on written assumptions. Numbered on fro
 | A31 | **The parent must have a name on their account before linking**, because the teacher sees it next to the child (#5 already lets them set it). The form asks for it first if it is missing. | Drop the check in one function. |
 | A32 | **Codes work from roster sign-off until the event's edit window closes** (`ends_on + edit_grace_days`, A6). Before sign-off (A22) and after the window, the claim fails with the A28 message, and the parent page says nothing about why. A student marked as left cannot be claimed. | Dates in one function. |
 | A33 | **A link removed by a teacher or admin stays removed for that adult.** It is kept with status `removed`, so the same account cannot claim that child again with the same code. A parent who unlinks their own child deletes the row and can link again. | Admin can delete the `removed` row to let them back. |
+| A35 | **No school step.** Families go to reading-rangers.app, sign in and enter the code; the code is unique across all schools, so it finds the school. Joel considered a per-class link, a teacher dropdown, a school address and a school dropdown (2026-12-17) and chose the plain address plus a typed code for the least friction. The success message names the class and school so families know it worked. | A school-named address for flyers can be added later as a page that shows the same form. |
 | A34 | **A parent sees how many other adults are linked to their child, not who.** "Also linked: 1 other adult." If that looks wrong, they ask the teacher, who sees names. Showing names to co-parents is left out on purpose, because of custody situations (question for the PTA). | A function change to return names. |
 
 ## What changes
@@ -89,7 +92,7 @@ Joel's standing call (2026-12-01): build on written assumptions. Numbered on fro
      "Also linked: N other adults", and **Unlink** (asks to confirm).
    - **Add a child**: class code (one box, shown in capitals as typed, dash after three
      characters), child's first name, child's last name, **Link**. On success the new card appears
-     with "Linked to Maya in Ms. Rivera's class". On failure, the database's message.
+     with "Linked to Maya in Ms. Rivera's class at Lincoln Elementary". On failure, the database's message.
    - If the account has no name yet, the form asks for it first (A31).
    - Mobile first (rule 9): one column, large inputs, the code box uses a text keyboard with
      autocapitalise.
@@ -160,12 +163,11 @@ For the PTA lead and school (add to #16):
 
 For Joel:
 
-4. **Instant links (A26) vs teacher approval.** I recommend instant, with the teacher's list and
-   Remove (A33), because approval makes ~20 teachers do clerical work in the event's first week
-   and families who link in the evening can't log until the next school day.
-5. Are the limits right: 5 failed tries per 15 minutes (A29), 4 adults per child and 8 children
-   per adult (A30)?
-6. Co-parents see a count, not names (A34). OK?
+4. ~~Instant links vs teacher approval~~ **Decided 2026-12-17 (Joel):** instant (A26).
+5. ~~The limits~~ **Decided 2026-12-17 (Joel):** as written (A29, A30).
+6. ~~Co-parents see names?~~ **Decided 2026-12-17 (Joel):** a count only (A34).
+7. ~~A URL with a teacher or school dropdown instead of a code~~ **Decided 2026-12-17 (Joel):**
+   keep the code, with no school step (A35).
 
 ## Dependent specs
 
@@ -186,7 +188,7 @@ For Joel:
 Steps 1-5 can ship as one PR; step 6 is its own small PR after it.
 
 ## Approval checklist
-- [ ] Joel approves this spec
+- [x] Joel approves this spec (2026-12-17)
 - [ ] Open questions resolved (PTA questions included)
 - [ ] Privacy check: each role sees only what it should (deliberate choices: instant links, A26;
       teachers see linked adults' names, A12; co-parents see a count, A34)
