@@ -34,6 +34,8 @@ Event starts **April 2027**.
 - **#12** Email reminders (reuse Brevo from #18) · Feature · P2
 
 ### Admin
+- **#22** Limit failed class-code tries per class too, not only per account (a new email account gets fresh tries, and a removed adult can claim again from one) · Tech Debt · P1 · Due before: class codes go to real families
+- **#23** Class page: show removed family links with Undo; stop showing removed adults' names to teachers · UI Tweak · P3
 - **#21** Database check that a student can only move to a class in the same school and event (today only the page limits it; a district admin could move one across schools by API) · Tech Debt · P2
 - **#14** Sponsor pages, tiers and emailed click reports · Feature · P2 · SPEC_NEEDED
 

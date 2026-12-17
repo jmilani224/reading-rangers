@@ -68,8 +68,9 @@ export default function FamilyLinks({
             {familiesLinkedText(
               students.filter((s) => state.links.some((l) => l.student_id === s.id)).length,
               students.length,
-            )}{' '}
-            Remove anyone you don’t recognise; they won’t be able to link again with the class code.
+            )}
+            {state.links.length > 0 &&
+              ' Remove anyone you don’t recognise; they won’t be able to link again with the class code.'}
           </p>
           {students.length > 0 && (
             <ul className="plain">

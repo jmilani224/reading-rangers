@@ -71,7 +71,10 @@ Joel's standing call (2026-12-01): build on written assumptions. Numbered on fro
      to call twice).
   8. Records the try. Returns `{ student_id, first_name, class_name, school_name }`, or raises one
      of the plain-words errors above, which the page shows as they are (rule 6).
-  Every failure in steps 4-6 counts as a failed try and returns the A28 message.
+  Every failure in steps 4-6 counts as a failed try and returns the A28 message. Added in review:
+  the same-name and 4-adult refusals also count (they come only after a name matched), the
+  8-children cap is checked before any lookup so its answer never depends on the name, and names
+  over 100 characters get the A28 message.
 - **`remove_parent_link(p_student uuid, p_user uuid)`**: teacher of the child's class or school
   admin. Sets the link to `removed` (A33). The parent removing their own link keeps using the
   existing DELETE policy.

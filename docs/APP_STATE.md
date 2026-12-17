@@ -49,7 +49,7 @@ _Last updated: 2026-12-17_
   name. "Your children" lists each linked child (grade, class, school, how many other adults are
   linked, not who) with Unlink. Teachers (on their home page) and school admins (on the class page)
   see which adults are linked to each child and can remove one; a removed adult cannot link that
-  child again unless a school admin deletes the removed link.
+  child again (no page undoes a removal yet; it takes a database edit).
 - Hosting (#2): live at https://reading-rangers.app (Cloudflare Workers Builds from `main`).
 - Database schema (#4): schools, staff, events, classes with join codes, students, parent links,
   reading logs and teacher class sessions, with RLS so each adult sees only their own children,

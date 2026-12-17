@@ -38,6 +38,7 @@ create table public.link_attempts (
 create index link_attempts_user_time on public.link_attempts (user_id, attempted_at);
 alter table public.link_attempts enable row level security;
 revoke all on public.link_attempts from anon, authenticated;
+revoke all on sequence public.link_attempts_id_seq from anon, authenticated;
 
 -- ---------------------------------------------------------------------------------------------
 -- Matching (A27). Names match ignoring case, accents, spaces and punctuation, so
@@ -78,8 +79,9 @@ declare
   v_class public.classes;
   v_event public.events;
   v_school public.schools;
-  v_first text := private.name_key(p_first_name);
-  v_last text := private.name_key(p_last_name);
+  -- Names longer than any student's (100) cannot match; cut them before the work of matching.
+  v_first text := private.name_key(left(p_first_name, 101));
+  v_last text := private.name_key(left(p_last_name, 101));
   v_matches uuid[];
   v_student public.students;
   v_status text;
@@ -102,9 +104,16 @@ begin
       'Too many tries. Wait 15 minutes, or ask your child''s teacher.');
   end if;
 
+  -- A30, before any lookup, so the answer never depends on whether the name is in the class.
+  if (select count(*) from public.parent_links
+       where user_id = v_uid and status = 'active') >= c_max_children then
+    return jsonb_build_object('ok', false, 'message',
+      'Your account already has 8 children linked. Unlink one first, or ask the teacher.');
+  end if;
+
   -- The class, from the code alone; the school always comes from it (rule 4).
   select cl.* into v_class from public.class_codes cc join public.classes cl on cl.id = cc.class_id
-   where cc.code = private.code_key(p_code);
+   where cc.code = private.code_key(left(p_code, 20));
   if found then
     select * into v_event from public.events where id = v_class.event_id;
     select * into v_school from public.schools where id = v_class.school_id;
@@ -113,7 +122,8 @@ begin
   -- A32: codes work from roster sign-off until the edit window closes.
   if v_class.id is null or v_event.roster_approved_at is null
      or private.school_today(v_school.id) > v_event.ends_on + v_event.edit_grace_days
-     or v_first = '' or v_last = '' then
+     or v_first = '' or v_last = ''
+     or length(p_first_name) > 100 or length(p_last_name) > 100 then
     insert into public.link_attempts (user_id, succeeded) values (v_uid, false);
     return jsonb_build_object('ok', false, 'message', c_not_found);
   end if;
@@ -126,7 +136,10 @@ begin
     insert into public.link_attempts (user_id, succeeded) values (v_uid, false);
     return jsonb_build_object('ok', false, 'message', c_not_found);
   end if;
+  -- The branches below run only after a name matched, so each counts as a try: otherwise they
+  -- would confirm a name over and over without the teacher ever seeing a link.
   if cardinality(v_matches) > 1 then
+    insert into public.link_attempts (user_id, succeeded) values (v_uid, false);
     return jsonb_build_object('ok', false, 'message',
       'Two children in this class have that name. Ask the teacher to link you.');
   end if;
@@ -141,17 +154,16 @@ begin
     return jsonb_build_object('ok', false, 'message', c_not_found);
   end if;
 
-  if v_status is null then
+  if v_status is distinct from 'active' then
     if (select count(*) from public.parent_links
          where student_id = v_student.id and status = 'active') >= c_max_adults then
+      insert into public.link_attempts (user_id, succeeded) values (v_uid, false);
       return jsonb_build_object('ok', false, 'message',
         'This child already has 4 adults linked. Ask the teacher.');
     end if;
-    if (select count(*) from public.parent_links
-         where user_id = v_uid and status = 'active') >= c_max_children then
-      return jsonb_build_object('ok', false, 'message',
-        'Your account already has 8 children linked. Unlink one first, or ask the teacher.');
-    end if;
+  end if;
+
+  if v_status is null then
     insert into public.parent_links (user_id, student_id, status)
       values (v_uid, v_student.id, 'active');
   elsif v_status = 'pending' then

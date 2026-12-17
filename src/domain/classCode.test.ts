@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { familiesLinkedText, formatCodeInput, isCompleteCode, otherAdultsText } from './classCode.ts'
+import { familiesLinkedText, formatCodeInput, isCompleteCode, otherAdultsText, parseClaimResult } from './classCode.ts'
 
 describe('formatCodeInput', () => {
   it('upper-cases and adds a dash after three characters', () => {
@@ -24,6 +24,26 @@ describe('formatCodeInput', () => {
   })
   it('returns empty for empty input', () => {
     expect(formatCodeInput('')).toBe('')
+  })
+})
+
+describe('parseClaimResult', () => {
+  it('reads a success', () => {
+    expect(parseClaimResult({ ok: true, student_id: 'x', first_name: 'Maya', last_name: 'Ng', class_name: 'Ms. Rivera', school_name: 'Lincoln' })).toEqual({
+      ok: true,
+      firstName: 'Maya',
+      className: 'Ms. Rivera',
+      schoolName: 'Lincoln',
+    })
+  })
+  it('reads a refusal', () => {
+    expect(parseClaimResult({ ok: false, message: 'Too many tries.' })).toEqual({ ok: false, message: 'Too many tries.' })
+  })
+  it('throws on anything else', () => {
+    expect(() => parseClaimResult(null)).toThrow()
+    expect(() => parseClaimResult({ ok: true })).toThrow()
+    expect(() => parseClaimResult({ ok: false })).toThrow()
+    expect(() => parseClaimResult('ok')).toThrow()
   })
 })
 

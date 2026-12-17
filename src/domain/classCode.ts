@@ -20,6 +20,25 @@ export function isCompleteCode(formatted: string): boolean {
   return formatted.replace('-', '').length === 6
 }
 
+export type ClaimResult =
+  | { ok: true; firstName: string; className: string; schoolName: string }
+  | { ok: false; message: string }
+
+/**
+ * Reads claim_child's answer. Anything that is not the expected shape throws, so a change in the
+ * database's reply shows as an error instead of "Linked to undefined".
+ */
+export function parseClaimResult(value: unknown): ClaimResult {
+  if (typeof value === 'object' && value !== null && 'ok' in value) {
+    const v = value as Record<string, unknown>
+    if (v.ok === false && typeof v.message === 'string') return { ok: false, message: v.message }
+    if (v.ok === true && typeof v.first_name === 'string' && typeof v.class_name === 'string' && typeof v.school_name === 'string') {
+      return { ok: true, firstName: v.first_name, className: v.class_name, schoolName: v.school_name }
+    }
+  }
+  throw new Error('The server sent an answer this page does not understand. Reload the page and try again.')
+}
+
 /** "Also linked: 1 other adult", or null when nobody else is linked. */
 export function otherAdultsText(count: number): string | null {
   if (count <= 0) return null

@@ -254,12 +254,6 @@ function ClassView({ data, onChanged }: { data: Loaded; onChanged: () => void })
         )}
       </section>
 
-      {active.length > 0 && (
-        <div className="card">
-          <FamilyLinks classId={klass.id} students={active} headingLevel="h2" />
-        </div>
-      )}
-
       <section className="card stack" aria-labelledby="students-heading">
         <h2 id="students-heading">Students</h2>
         {active.length === 0 ? (
@@ -299,6 +293,12 @@ function ClassView({ data, onChanged }: { data: Loaded; onChanged: () => void })
           </>
         )}
       </section>
+
+      {active.length > 0 && (
+        <div className="card">
+          <FamilyLinks classId={klass.id} students={active} headingLevel="h2" />
+        </div>
+      )}
     </>
   )
 }

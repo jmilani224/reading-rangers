@@ -5,7 +5,7 @@
 -- admin AB (school B), and parents P1-P8.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(70);
+select plan(74);
 
 -- ------------------------------------------------------------------ fixture (as postgres)
 insert into auth.users (id, email, email_confirmed_at) values
@@ -172,6 +172,12 @@ select is(public.claim_child('ABC234', 'Ava', 'Stone') ->> 'ok', 'false',
 select is(public.claim_child('ABC234', 'Sam', 'Lee') ->> 'message',
   'Two children in this class have that name. Ask the teacher to link you.',
   'two children with the same name in one class are refused');
+reset role;
+select is((select count(*)::int from public.link_attempts
+            where user_id = '00000000-0000-0000-0000-0000000006f3' and not succeeded), 2,
+  'the same-name refusal counts as a failed try');
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000006f3", "amr": [{"method": "magiclink", "timestamp": 1}]}';
 select is(public.claim_child('NPQ567', 'Mary Kate', 'O''Brien') ->> 'school_name', 'Codes B',
   'a school B code links the school B child of the same name');
 reset role;
@@ -189,6 +195,15 @@ select is(public.claim_child('ABC234', 'Mary Kate', 'O''Brien') ->> 'ok', 'true'
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000006f7", "amr": [{"method": "otp", "timestamp": 1}]}';
 select is(public.claim_child('ABC234', 'Mary Kate', 'O''Brien') ->> 'message',
   'This child already has 4 adults linked. Ask the teacher.', 'a fifth adult is refused');
+reset role;
+select is((select count(*)::int from public.link_attempts
+            where user_id = '00000000-0000-0000-0000-0000000006f7' and not succeeded), 1,
+  'the full-child refusal counts as a failed try');
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000006f7", "amr": [{"method": "otp", "timestamp": 1}]}';
+select is(public.claim_child('ABC234', repeat('x', 5000), 'Park') ->> 'message',
+  'We couldn''t find that child. Check the class code and spell their name as the school has it.',
+  'a name too long to be anyone''s gets the not-found message');
 
 -- ------------------------------------------------------------------ my_children
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000006f1", "amr": [{"method": "otp", "timestamp": 1}]}';
@@ -288,13 +303,18 @@ select is((select count(*)::int from generate_series(1, 7) n
 select is(public.claim_child('DEF567', 'Kid', 'Number8') ->> 'message',
   'Your account already has 8 children linked. Unlink one first, or ask the teacher.',
   'a ninth child is refused');
-select is(public.claim_child('DEF567', 'Kid', 'Number1') ->> 'ok', 'true',
-  'claiming one of their 8 children again still works');
+select is(public.claim_child('DEF567', 'Nobody', 'Here') ->> 'message',
+  'Your account already has 8 children linked. Unlink one first, or ask the teacher.',
+  'at 8 children the answer is the same for a name that is not in the class');
 
 -- ------------------------------------------------------------------ signed out
 reset role;
 set local role anon;
 select throws_ok($$select 1 from public.link_attempts$$, '42501', null, 'signed-out: link_attempts');
+reset role;
+select is(has_sequence_privilege('authenticated', 'public.link_attempts_id_seq', 'usage'), false,
+  'signed-in users have no rights on the link_attempts sequence');
+set local role anon;
 select throws_ok($$select public.claim_child('ABC234', 'Mary Kate', 'O''Brien')$$, '42501', null,
   'signed-out: claim_child');
 reset role;

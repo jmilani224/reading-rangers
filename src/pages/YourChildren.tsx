@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { formatCodeInput, isCompleteCode, otherAdultsText } from '../domain/classCode.ts'
+import { formatCodeInput, isCompleteCode, otherAdultsText, parseClaimResult } from '../domain/classCode.ts'
 import { gradeLabel } from '../domain/setup.ts'
 import { getSupabase } from '../lib/supabase.ts'
 
@@ -173,10 +173,6 @@ function ChildCard({ userId, child, onUnlinked }: { userId: string; child: Child
   )
 }
 
-type ClaimResult =
-  | { ok: true; first_name: string; class_name: string; school_name: string }
-  | { ok: false; message: string }
-
 function AddChildForm({ hasName, onLinked }: { hasName: boolean; onLinked: (message: string) => void }) {
   const [code, setCode] = useState('')
   const [first, setFirst] = useState('')
@@ -198,7 +194,7 @@ function AddChildForm({ hasName, onLinked }: { hasName: boolean; onLinked: (mess
         setError(rpcError.message)
         return
       }
-      const result = data as ClaimResult
+      const result = parseClaimResult(data)
       if (!result.ok) {
         setError(result.message)
         return
@@ -206,10 +202,10 @@ function AddChildForm({ hasName, onLinked }: { hasName: boolean; onLinked: (mess
       setCode('')
       setFirst('')
       setLast('')
-      onLinked(`Linked to ${result.first_name} in ${result.class_name} at ${result.school_name}.`)
+      onLinked(`Linked to ${result.firstName} in ${result.className} at ${result.schoolName}.`)
     } catch (caught) {
       console.error('Linking a child failed', caught)
-      setError('Could not reach the server. Try again.')
+      setError(caught instanceof Error ? caught.message : 'Could not reach the server. Try again.')
     } finally {
       setSaving(false)
     }
