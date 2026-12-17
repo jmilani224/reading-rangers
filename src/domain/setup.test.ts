@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   describeRosterImport,
+  gradeLabel,
+  readStaffImportResult,
   eventErrorMessage,
   readRosterImportResult,
   signOffChecklist,
@@ -99,5 +101,29 @@ describe('eventErrorMessage', () => {
     )
     expect(eventErrorMessage('new row for relation "events" violates check constraint "events_daily_cap_minutes_check"')).toMatch(/1,440/)
     expect(eventErrorMessage('permission denied')).toBe('permission denied')
+  })
+})
+
+describe('gradeLabel', () => {
+  it('shows kindergarten as K', () => {
+    expect(gradeLabel(0)).toBe('K')
+    expect(gradeLabel(3)).toBe('3')
+  })
+})
+
+describe('readStaffImportResult', () => {
+  it('reads a preview and throws on a bad shape', () => {
+    expect(readStaffImportResult({ ok: true, dry_run: false, invites: 2, emails: ['a@x.org', 'b@x.org'] })).toEqual({
+      ok: true,
+      dryRun: false,
+      invites: 2,
+      emails: ['a@x.org', 'b@x.org'],
+    })
+    expect(readStaffImportResult({ ok: false, dry_run: true, problems: [{ row: 2, message: 'Row 2 has no email.' }] })).toEqual({
+      ok: false,
+      dryRun: true,
+      problems: [{ row: 2, message: 'Row 2 has no email.' }],
+    })
+    expect(() => readStaffImportResult({ ok: true, invites: 2 })).toThrow()
   })
 })

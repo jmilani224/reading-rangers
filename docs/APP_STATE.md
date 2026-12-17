@@ -17,10 +17,9 @@ _Last updated: 2026-12-15_
   what the account can do: district admin, school admin or teacher at a school, number of linked
   children. The database refuses a display name with leading, trailing or only whitespace, or
   clearing a name once set.
-- Staff invites (#13, database only so far): a school admin's invite becomes a teacher or school
+- Staff invites (#13): a school admin's invite becomes a teacher or school
   admin role when that person signs in with the invited email (by emailed code or link), shown
-  as a notice on the home page. Staff CSV invites exist as a database function; the staff page
-  that calls it is not built yet.
+  as a notice on the home page.
 - Pages and district setup (#13): the app has page addresses (`/`, `/district`,
   `/school/<web address>`), and the home page links each admin role to its page. The district
   page (district admin only) lists schools, adds a school (name, web address, time zone),
@@ -31,10 +30,16 @@ _Last updated: 2026-12-15_
   2. import the roster from a CSV file or pasted text, with a preview from the database's dry
      run (columns found, columns ignored and never sent, what will change, or the rows to fix),
      then mark students missing from a re-import as left;
-  3. a sign-off checklist (students, classes without a signed-in teacher, empty classes), and
-     approve or reopen the roster.
-  Teachers and parents who open the page are told it is for school admins. Classes, the class
-  page, the staff step and the teacher home are not built yet.
+  3. classes: each with grade, student count, teachers and class code; add a class. Each class
+     has a page (`/school/<web address>/class/<id>`) to rename it, change its grade, make a new
+     code, assign or unassign teachers, and edit, move, add, or mark students as left or back;
+  4. staff: teachers and the classes they teach, remove a teacher, invite one by email (with a
+     class), invite many from a staff CSV (preview first), copy sign-in instructions, cancel an
+     invite; school admins listed read only;
+  5. a sign-off checklist (students, classes without a signed-in teacher, empty classes), and
+     approve or reopen the roster, showing who approved it and when.
+  Teachers and parents who open these pages are told they are for school admins. The teacher
+  home is not built yet.
 - Hosting (#2): live at https://reading-rangers.app (Cloudflare Workers Builds from `main`).
 - Database schema (#4): schools, staff, events, classes with join codes, students, parent links,
   reading logs and teacher class sessions, with RLS so each adult sees only their own children,
