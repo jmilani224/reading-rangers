@@ -151,7 +151,11 @@ Timing and feel:
   pennant (the flag at the end of the trail, nudged right and down so it looks centered in the disc), then the name on one line in Bricolage ExtraBold.
   On purple, "Reading" is white and "Rangers" is gold; on white the whole name is purple-950 (a
   purple "Rangers" sits too close to the ink). The badge is decorative; the name is the text.
-  Not a final logo: revisit if a designer joins.
+  Not a final logo: revisit if a designer joins. Spacing was set by Joel by eye: badge 1.25em of
+  the name, gap 0.32em, badge lifted 0.06em, name lifted 0.03em. To change it, use the wordmark
+  adjuster (https://claude.ai/artifact/19LG9BQCPNuaYS6bmijuqT): sliders with live previews, and it
+  copies the four values, which map to `.wordmark`, `.wordmark-badge` and `.wordmark-name` in
+  `src/index.css`.
 - **Buttons**: `primary` (purple-700), `secondary` (white, purple border), `gold` (the one main
   action, pill, 56px), `link`, `danger`.
 - **Chips** for choosing a child or a quick amount; selected chips get a thicker purple border and
