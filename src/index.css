@@ -186,7 +186,7 @@ a {
 }
 
 .hilltop h1 .wordmark {
-  font-size: 2rem;
+  font-size: clamp(1.5rem, 8vw, 2rem); /* fits a 320px phone with the badge */
 }
 
 .hilltop-content {
@@ -448,9 +448,12 @@ ul.plain {
   }
 }
 
-/* The smallest phones: keep the wordmark and Sign out on one line. */
-@media (max-width: 22rem) {
-  .appbar .wordmark {
-    font-size: 1.05rem;
-  }
+/* Small phones: the wordmark shrinks with the screen so it and Sign out (or "Signing out…") stay
+   on one line without sideways scroll. */
+.appbar .wordmark {
+  font-size: clamp(0.9rem, 4.4vw, 1.25rem);
+}
+
+.appbar button.secondary {
+  padding-inline: var(--space-3);
 }
