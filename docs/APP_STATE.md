@@ -2,10 +2,15 @@
 
 What is actually built today. Update it in the same PR as any change to what users can do.
 
-_Last updated: 2026-12-17_
+_Last updated: 2026-12-18_
 
 ## Built
 
+- Look and brand (#15): every page uses the brand tokens in `src/styles/tokens.css` (school
+  purple and gold, Bricolage Grotesque headings, Atkinson Hyperlegible Next body text, both
+  self-hosted). Signed-in pages have a purple app bar with the Reading Rangers wordmark; the
+  sign-in page opens with the purple hilltop band and gold trail. Rules:
+  `.claude/skills/designer/references/brand.md`.
 - App skeleton (#3): a Vite + React + TypeScript single-page app. It reads the Supabase URL and
   anon key from `VITE_` settings and shows a setup error on the page when they are missing.
 - Email sign-in (#5): no passwords. An adult enters their email and gets a code and a sign-in
