@@ -1,0 +1,333 @@
+/* Logging minutes and progress (#7): the progress trail, child cards, the log form and the motion
+   moments in brand.md. Values come from tokens.css only. Kept apart from index.css so neither file
+   grows past 500 lines. */
+
+/* ---- The progress trail: flourish 1 carried into data (ProgressTrail.tsx). The walked part is
+   gold with a purple-950 edge so it reads on white, the rest is purple-200 dots, a marker with the
+   child's initial, a flag at the goal. The numbers are always written beside it. */
+
+.trail {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.trail-track {
+  fill: none;
+  stroke: var(--purple-200);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 3.2;
+}
+.trail-edge {
+  fill: none;
+  stroke: var(--purple-950);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.trail-walked {
+  fill: none;
+  stroke: var(--gold-400);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.trail-flag-pole {
+  stroke: var(--purple-950);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.trail-flag {
+  fill: var(--purple-200);
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+.trail.done .trail-flag {
+  fill: var(--gold-400);
+  stroke: var(--purple-950);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.trail-marker {
+  fill: var(--purple-950);
+  stroke: var(--gold-400);
+  stroke-width: 3;
+}
+.trail-sparkle {
+  fill: none;
+  stroke: var(--gold-400);
+  stroke-width: 3;
+  opacity: 0;
+}
+.trail-initial {
+  fill: var(--paper);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 12px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.tally {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin: 0;
+}
+.tally .big-number {
+  font-size: 2.75rem;
+}
+.tally-of {
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+
+/* ---- Child cards on the parent home and the child page. */
+
+.child-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.child-card .hint {
+  margin: 0;
+}
+.child-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.child-head h2,
+.child-head h3 {
+  margin: 0;
+}
+.milestone {
+  background: var(--gold-100);
+  color: var(--gold-800);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  font-weight: 700;
+  margin: 0;
+}
+
+/* The hilltop's numbers on the parent home. */
+.hilltop-content .family-total {
+  margin: var(--space-1) 0 0;
+}
+.hilltop-content .family-total .unit {
+  font-weight: 700;
+  color: var(--purple-200);
+}
+.hilltop-content .logged-amount {
+  display: inline-block;
+}
+
+/* ---- Log reading: chips, the day choice, the minute picker. */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chip {
+  font: inherit;
+  font-weight: 700;
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.chip[aria-pressed='true'] {
+  background: var(--purple-100);
+  border: 2px solid var(--purple-700);
+  color: var(--purple-700);
+}
+.chip[aria-pressed='true']::before {
+  content: '✓';
+}
+.chips.amounts {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--space-1);
+}
+.chips.amounts .chip {
+  padding: var(--space-2) 0;
+  justify-content: center;
+}
+.chips.amounts .chip[aria-pressed='true']::before {
+  content: none;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--purple-100);
+  border-radius: var(--radius-md);
+  padding: 4px;
+  gap: 4px;
+}
+.segmented button {
+  min-height: var(--tap);
+  border: none;
+  background: transparent;
+  color: var(--purple-700);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--purple-950);
+  box-shadow: var(--shadow-card);
+}
+.segmented button:disabled {
+  opacity: 0.45;
+}
+
+.minutes {
+  display: grid;
+  grid-template-columns: var(--tap-big) 1fr var(--tap-big);
+  align-items: center;
+  gap: var(--space-3);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+}
+.minutes > div {
+  text-align: center;
+}
+.minutes input.big-number {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-size: 4.5rem;
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+.minutes .unit {
+  display: block;
+  text-align: center;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+.round {
+  width: var(--tap-big);
+  height: var(--tap-big);
+  border-radius: 50%;
+  padding: 0;
+  font-size: 1.75rem;
+  line-height: 1;
+  background: var(--purple-100);
+  border: none;
+  color: var(--purple-700);
+}
+
+/* The one main action, held at the bottom of a phone screen. */
+.action-bar {
+  position: sticky;
+  bottom: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  background: linear-gradient(to bottom, rgb(247 245 251 / 0), var(--purple-50) 30%);
+  margin: 0 calc(-1 * var(--space-4));
+}
+.action-bar button.gold,
+.action-bar a.gold {
+  width: 100%;
+}
+/* A link that looks like the gold button (Log reading on the home page is a page change). */
+a.gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--gold-400);
+  border: 1px solid var(--gold-400);
+  color: var(--ink);
+  border-radius: var(--radius-pill);
+  min-height: var(--tap-big);
+  padding: var(--space-3) var(--space-6);
+  font-size: var(--text-lede);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* The child page's entries. */
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+.entry:first-child {
+  border-top: none;
+}
+.entry-minutes {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--text-h2);
+}
+.entry input {
+  width: 6rem;
+}
+
+/* ---- Motion (brand.md "Motion"). Every animation is opt-in under no-preference, so reduced motion
+   gets the end state with nothing moving. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .chip,
+  .segmented button,
+  button.gold,
+  a.gold {
+    transition:
+      background-color var(--motion-fast) var(--ease-out),
+      border-color var(--motion-fast) var(--ease-out),
+      box-shadow var(--motion-fast) var(--ease-out),
+      transform var(--motion-fast) var(--ease-out);
+  }
+  button.gold:active:not(:disabled),
+  a.gold:active {
+    transform: scale(0.97);
+  }
+
+  /* Cards settle in on a page's first load, a few dozen milliseconds apart. */
+  .arrive {
+    animation: arrive var(--motion-walk) var(--ease-out) both;
+    animation-delay: calc(var(--arrive-index, 0) * 60ms);
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  /* "+20" rises into the hilltop after logging. */
+  .hilltop-content .logged-amount {
+    animation: rise var(--motion-walk) var(--ease-out) both;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+
+  /* The minute number ticks when a stepper or quick amount changes it. */
+  .tick {
+    animation: tick var(--motion-fast) var(--ease-out);
+  }
+  @keyframes tick {
+    50% {
+      transform: scale(1.06);
+    }
+  }
+}

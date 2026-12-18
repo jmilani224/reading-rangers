@@ -3,6 +3,7 @@
 @import '@fontsource-variable/bricolage-grotesque/wght.css';
 @import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
 @import './styles/tokens.css';
+@import './styles/reading.css';
 
 :root {
   font-family: var(--font-body);

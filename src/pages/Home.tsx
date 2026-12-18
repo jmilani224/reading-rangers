@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import AppShell from '../components/AppShell.tsx'
+import FamilyReading from '../components/FamilyReading.tsx'
 import Link from '../components/Link.tsx'
 import { getSupabase } from '../lib/supabase.ts'
 import TeacherClasses from './TeacherClasses.tsx'
@@ -16,7 +17,8 @@ type LoadState =
 // The signed-in home page (#5): who you are and what this account can do. Every query filters by
 // the user's own id and RLS limits it to their own rows anyway (profiles, district_admins,
 // school_staff and parent_links policies in the #4 migration). Parents link and see their children
-// in YourChildren (#6); teachers see their classes in TeacherClasses (#13).
+// in YourChildren (#6), and their reading in FamilyReading (#7); teachers see their classes in
+// TeacherClasses (#13).
 export default function Home({
   userId,
   email,
@@ -36,6 +38,8 @@ export default function Home({
   // Linked children as YourChildren last loaded them, so "Your account" stays in step after a
   // link or unlink without reloading the whole page.
   const [childCount, setChildCount] = useState<number | null>(null)
+  // Whether the family reading section (#7) shows, with its own greeting in the hilltop.
+  const [familyShown, setFamilyShown] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -100,7 +104,12 @@ export default function Home({
 
       {state.status === 'ready' && (
         <>
-          <h1>{state.data.displayName ? `Hi, ${state.data.displayName}` : 'Welcome'}</h1>
+          <FamilyReading
+            greeting={state.data.displayName ? `Hi, ${state.data.displayName}` : 'Welcome'}
+            refreshKey={childCount}
+            onShown={setFamilyShown}
+          />
+          {!familyShown && <h1>{state.data.displayName ? `Hi, ${state.data.displayName}` : 'Welcome'}</h1>}
           <p className="hint">Signed in as {email}</p>
           {state.data.invitesAccepted > 0 && (
             <p role="status" className="message notice">
