@@ -10,7 +10,7 @@ export default function Wordmark({ onDark = false }: { onDark?: boolean }) {
         <rect className="wordmark-badge-icon" x="10.48" y="6.88" width="2.88" height="20.4" rx="1.44" />
         <path className="wordmark-badge-icon wordmark-badge-pennant" d="M13.36 7.96 24.88 13 13.36 18.04Z" />
       </svg>
-      <span>
+      <span className="wordmark-name">
         Reading <span className="wordmark-accent">Rangers</span>
       </span>
     </span>

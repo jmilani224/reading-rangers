@@ -136,7 +136,7 @@ a {
 .wordmark {
   display: inline-flex;
   align-items: center;
-  gap: 0.28em;
+  gap: 0.4em;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 1.25rem;
@@ -163,6 +163,12 @@ a {
   /* Centering on the line box puts the disc on the capitals' middle, but the name's weight sits on
      its lowercase letters and baseline, so the disc reads low. Lift it slightly. */
   transform: translateY(-0.06em);
+}
+
+/* The name sits a hair up from the line's center (about one stem of the "i", Joel 2026-12-18), so
+   it lines up with the lifted disc. The gap to the disc is the same hair wider. */
+.wordmark-name {
+  transform: translateY(-0.12em);
 }
 
 .wordmark-badge-disc {
