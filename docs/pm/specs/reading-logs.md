@@ -141,9 +141,10 @@ For the PTA (add to #16):
 3. Should a co-parent be able to fix the other adult's entries (A40)?
 
 For Joel:
-4. Teacher home shows each student's minutes and percent (A45). In scope for #7, or leave
-   teachers for #8?
-5. Parents can change the goal any time (A41). OK, or lock it once the event starts?
+4. ~~Teacher minutes in #7 or #8~~ **Decided 2026-12-18 (Joel):** either is fine; kept in #7,
+   because `class_reading()` is built here anyway and #8 then only adds sessions (A45).
+5. ~~Lock the goal once the event starts?~~ **Decided 2026-12-18 (Joel):** no, the goal stays
+   editable (A41).
 
 ## Dependent specs
 
