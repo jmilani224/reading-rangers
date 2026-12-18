@@ -136,7 +136,7 @@ a {
 .wordmark {
   display: inline-flex;
   align-items: center;
-  gap: 0.4em;
+  gap: 0.32em;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 1.25rem;
@@ -157,18 +157,17 @@ a {
 /* The pennant badge: a solid gold disc. On white its edge is under 3:1, which is fine for a
    decorative mark beside the name; the purple pennant inside carries the shape. */
 .wordmark-badge {
-  width: 1.2em;
-  height: 1.2em;
+  width: 1.25em;
+  height: 1.25em;
   flex: none;
   /* Centering on the line box puts the disc on the capitals' middle, but the name's weight sits on
      its lowercase letters and baseline, so the disc reads low. Lift it slightly. */
   transform: translateY(-0.06em);
 }
 
-/* The name sits a hair up from the line's center (about one stem of the "i", Joel 2026-12-18), so
-   it lines up with the lifted disc. The gap to the disc is the same hair wider. */
+/* Gap, badge size and both lifts were set by Joel by eye in the wordmark adjuster (2026-12-18). */
 .wordmark-name {
-  transform: translateY(-0.12em);
+  transform: translateY(-0.03em);
 }
 
 .wordmark-badge-disc {
