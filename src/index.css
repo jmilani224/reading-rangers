@@ -111,12 +111,13 @@ a {
 }
 
 .appbar button.secondary {
+  white-space: nowrap;
   background: transparent;
   border-color: var(--purple-200);
   color: var(--paper);
 }
 
-.appbar button.secondary:hover {
+.appbar button.secondary:hover:not(:disabled) {
   background: var(--purple-800);
 }
 
@@ -441,10 +442,17 @@ ul.plain {
 }
 
 /* Wider than a phone the band no longer bleeds to the screen edges, so it becomes a rounded panel. */
-@media (min-width: 32rem) {
+@media (min-width: 30rem) {
   .hilltop {
     margin: var(--space-4) 0;
     border-radius: var(--radius-lg);
     overflow: hidden;
+  }
+}
+
+/* The smallest phones: keep the wordmark and Sign out on one line. */
+@media (max-width: 22rem) {
+  .appbar .wordmark {
+    font-size: 1.05rem;
   }
 }

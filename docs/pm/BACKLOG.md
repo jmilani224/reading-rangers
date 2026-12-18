@@ -38,8 +38,6 @@ Event starts **April 2027**.
 - **#21** Database check that a student can only move to a class in the same school and event (today only the page limits it; a district admin could move one across schools by API) · Tech Debt · P2
 - **#14** Sponsor pages, tiers and emailed click reports · Feature · P2 · SPEC_NEEDED
 
-### Design
-
 ## Waiting on PTA
 
 - **#16** Replies on the requirements doc (doc written 2026-11-06; no reply as of 2026-11-10), plus the roster questions from the #13 spec: will the school share a roster and who approves it (FERPA); its columns and whether it has teacher emails; who the school admin(s) are; who updates it when a child joins or leaves; plus the #6 class code questions (custody and teacher approval, how codes reach families, teacher-made links) · PTA Decision · P1
