@@ -148,7 +148,7 @@ Timing and feel:
 
 - **App bar** (`AppShell.tsx`): purple-950, the wordmark on the left, Sign out on the right.
 - **Wordmark** (`Wordmark.tsx`, decided by Joel 2026-12-18): a solid gold disc with a purple-950
-  pennant (the flag at the end of the trail), then the name on one line in Bricolage ExtraBold.
+  pennant (the flag at the end of the trail, nudged right and down so it looks centered in the disc), then the name on one line in Bricolage ExtraBold.
   On purple, "Reading" is white and "Rangers" is gold; on white the whole name is purple-950 (a
   purple "Rangers" sits too close to the ink). The badge is decorative; the name is the text.
   Not a final logo: revisit if a designer joins.

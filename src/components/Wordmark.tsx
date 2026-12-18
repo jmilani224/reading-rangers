@@ -7,8 +7,8 @@ export default function Wordmark({ onDark = false }: { onDark?: boolean }) {
     <span className={onDark ? 'wordmark on-dark' : 'wordmark'}>
       <svg className="wordmark-badge" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
         <circle className="wordmark-badge-disc" cx="16" cy="16" r="16" />
-        <rect className="wordmark-badge-icon" x="10" y="7.5" width="2.4" height="17" rx="1.2" />
-        <path className="wordmark-badge-icon wordmark-badge-pennant" d="M12.4 8.4 22 12.6 12.4 16.8Z" />
+        <rect className="wordmark-badge-icon" x="11.4" y="8.4" width="2.4" height="17" rx="1.2" />
+        <path className="wordmark-badge-icon wordmark-badge-pennant" d="M13.8 9.3 23.4 13.5 13.8 17.7Z" />
       </svg>
       <span>
         Reading <span className="wordmark-accent">Rangers</span>
