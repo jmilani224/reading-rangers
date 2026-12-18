@@ -61,6 +61,11 @@
 
   --shadow-card: 0 1px 2px rgb(42 20 82 / 0.06), 0 4px 16px rgb(42 20 82 / 0.06);
 
+  /* Motion (#7, brand.md "Motion"). Under prefers-reduced-motion everything jumps to its end state. */
+  --motion-fast: 160ms; /* small UI responses: chips, buttons, a number ticking */
+  --motion-walk: 900ms; /* cards arriving, "+20" rising (ProgressTrail scales its own walk, 600 to 1200ms) */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); /* things arriving */
+
   --tap: 44px; /* minimum tap target (brand.md hard rule 2) */
   --tap-big: 56px; /* the main action on a phone screen */
 }

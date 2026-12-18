@@ -55,6 +55,19 @@ _Last updated: 2026-12-18_
   linked, not who) with Unlink. Teachers (on their home page) and school admins (on the class page)
   see which adults are linked to each child and can remove one; a removed adult cannot link that
   child again (no page undoes a removal yet; it takes a database edit).
+- Logging minutes (#7): a parent's home page opens with the hilltop showing the family's total
+  minutes and a card per linked child with a progress trail (gold fills in toward a flag at the
+  goal), minutes of goal and a gentle pace line ("About 15 minutes a day reaches the goal"). The
+  gold Log reading button (`/log`) picks one or more children, Today, Yesterday or another day of
+  the event, and the minutes (minus and plus in 5s, quick amounts 10 to 60), shows minutes already
+  logged that day, and saves one entry per child, all or nothing. Back home, "+30" rises into the
+  hilltop and each trail walks to its new total (sparkles at 25/50/75/100%, the flag waves at the
+  goal; reduced motion shows the end state). Each child's page (`/child/<id>`) shows their trail,
+  the goal with Change goal (or the school's goal), and every entry by day, marked You, Another
+  adult or Class reading, with Edit (minutes) and Delete. The database enforces every rule: days
+  from the event start to today in the school's time zone, the daily limit across all entries,
+  edits and goal changes until the edit window closes; before the event, home shows the start
+  date. Teachers' home pages show each student's minutes and percent of goal (totals only).
 - Hosting (#2): live at https://reading-rangers.app (Cloudflare Workers Builds from `main`).
 - Database schema (#4): schools, staff, events, classes with join codes, students, parent links,
   reading logs and teacher class sessions, with RLS so each adult sees only their own children,

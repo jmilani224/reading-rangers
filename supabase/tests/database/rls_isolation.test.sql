@@ -187,7 +187,8 @@ select results_eq('select first_name from public.students order by 1',
 select is((select count(*)::int from public.students where school_id = '10000000-0000-0000-0000-00000000000b'), 0,
   'a teacher sees nothing of another school');
 select is((select count(*)::int from public.class_codes), 1, 'a teacher sees only their own class code');
-select is((select count(*)::int from public.reading_logs), 1, 'a teacher sees their class''s minutes');
+select is((select count(*)::int from public.reading_logs), 0,
+  'a teacher does not see a family''s home entries (#7, A45; totals come from class_reading)');
 select is((select count(*)::int from public.parent_links), 1, 'a teacher sees which adults are linked in their class');
 select throws_like($$select public.regenerate_class_code('30000000-0000-0000-0000-0000000000a1')$$,
   '%Only the school admin%', 'a teacher cannot change a class code');
