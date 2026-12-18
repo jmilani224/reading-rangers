@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import FamilyLinks from '../components/FamilyLinks.tsx'
+import { classMinutesText } from '../domain/reading.ts'
 import { gradeLabel } from '../domain/setup.ts'
 import { getSupabase } from '../lib/supabase.ts'
 
@@ -7,7 +8,8 @@ import { getSupabase } from '../lib/supabase.ts'
 // and students (first and last name, grade), read only. RLS limits every read to the teacher's
 // own classes (classes_select, class_codes_select and students_select use private.teaches_class,
 // which also needs a current school_staff row). Each student shows the adults linked to them, with
-// Remove (#6, FamilyLinks). Logging class sessions is #8.
+// Remove (#6, FamilyLinks), and their minutes and percent of goal (#7, class_reading: totals only,
+// never entries). Logging class sessions is #8.
 
 type TeacherClass = {
   id: string
@@ -22,6 +24,8 @@ type TeacherClass = {
     first_name: string
     last_name: string
     grade: number
+    /** Minutes read and goal, from class_reading (#7). */
+    reading: { minutes: number; goal: number } | null
   }[]
 }
 
@@ -98,7 +102,12 @@ export default function TeacherClasses({ userId }: { userId: string }) {
           ) : (
             <FamilyLinks
               classId={c.id}
-              students={c.students.map((student) => ({ ...student, detail: `Grade ${gradeLabel(student.grade)}` }))}
+              students={c.students.map((student) => ({
+                ...student,
+                detail: student.reading
+                  ? `Grade ${gradeLabel(student.grade)} · ${classMinutesText(student.reading.minutes, student.reading.goal)}`
+                  : `Grade ${gradeLabel(student.grade)}`,
+              }))}
             />
           )}
         </section>
@@ -129,7 +138,14 @@ async function loadTeacherClasses(userId: string): Promise<TeacherClass[]> {
   const byName = (a: { last_name: string; first_name: string }, b: { last_name: string; first_name: string }) =>
     a.last_name.localeCompare(b.last_name, 'en', { sensitivity: 'base' }) ||
     a.first_name.localeCompare(b.first_name, 'en', { sensitivity: 'base' })
-  return classes.data.map((row) => {
+  const readings = await Promise.all(
+    classes.data.map(async (row) => {
+      const result = await supabase.rpc('class_reading', { p_class: row.id })
+      if (result.error) throw new Error(result.error.message)
+      return new Map(result.data.map((r) => [r.student_id, { minutes: r.minutes_read, goal: r.goal_minutes }]))
+    }),
+  )
+  return classes.data.map((row, index) => {
     if (!row.events?.schools) throw new Error('a class on your account could not be read')
     return {
       id: row.id,
@@ -139,7 +155,9 @@ async function loadTeacherClasses(userId: string): Promise<TeacherClass[]> {
       eventName: row.events.name,
       rosterApproved: row.events.roster_approved_at !== null,
       code: row.class_codes[0]?.code ?? null,
-      students: row.students.map(({ active: _active, ...student }) => student).sort(byName),
+      students: row.students
+        .map(({ active: _active, ...student }) => ({ ...student, reading: readings[index].get(student.id) ?? null }))
+        .sort(byName),
     }
   })
 }

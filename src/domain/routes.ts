@@ -7,6 +7,8 @@ export type Route =
   | { page: 'district' }
   | { page: 'school'; slug: string }
   | { page: 'class'; slug: string; classId: string }
+  | { page: 'log' }
+  | { page: 'child'; studentId: string }
   | { page: 'not-found'; path: string }
 
 // Same shape as the schools.slug check in the #4 migration.
@@ -18,6 +20,10 @@ export function parseRoute(pathname: string): Route {
   const parts = pathname.split('/').filter((part) => part !== '')
   if (parts.length === 0) return { page: 'home' }
   if (parts.length === 1 && parts[0] === 'district') return { page: 'district' }
+  if (parts.length === 1 && parts[0] === 'log') return { page: 'log' }
+  if (parts.length === 2 && parts[0] === 'child' && UUID.test(parts[1].toLowerCase())) {
+    return { page: 'child', studentId: parts[1].toLowerCase() }
+  }
   if ((parts.length === 2 || parts.length === 4) && parts[0] === 'school') {
     let slug: string
     try {
@@ -43,6 +49,10 @@ export function routePath(route: Exclude<Route, { page: 'not-found' }>): string 
       return `/school/${route.slug}`
     case 'class':
       return `/school/${route.slug}/class/${route.classId}`
+    case 'log':
+      return '/log'
+    case 'child':
+      return `/child/${route.studentId}`
   }
 }
 

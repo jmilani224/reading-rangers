@@ -25,6 +25,14 @@ describe('parseRoute', () => {
     expect(parseRoute(`/school/oak/room/${id}`)).toEqual({ page: 'not-found', path: `/school/oak/room/${id}` })
   })
 
+  it('reads Log reading and a child page', () => {
+    const id = '0a1b2c3d-0000-4000-8000-00000000abcd'
+    expect(parseRoute('/log/')).toEqual({ page: 'log' })
+    expect(parseRoute(`/child/${id.toUpperCase()}`)).toEqual({ page: 'child', studentId: id })
+    expect(parseRoute('/child/maya')).toEqual({ page: 'not-found', path: '/child/maya' })
+    expect(parseRoute(`/log/${id}`)).toEqual({ page: 'not-found', path: `/log/${id}` })
+  })
+
   it('refuses anything else', () => {
     for (const path of ['/school', '/school/', '/school/a b', '/school/-x', '/school/a/b', '/districts', '/school/%E0%A4%A']) {
       expect(parseRoute(path)).toEqual({ page: 'not-found', path })
@@ -37,6 +45,8 @@ describe('parseRoute', () => {
       { page: 'district' },
       { page: 'school', slug: 'oak-park' },
       { page: 'class', slug: 'oak-park', classId: '0a1b2c3d-0000-4000-8000-00000000abcd' },
+      { page: 'log' },
+      { page: 'child', studentId: '0a1b2c3d-0000-4000-8000-00000000abcd' },
     ] as const) {
       expect(parseRoute(routePath(route))).toEqual(route)
     }

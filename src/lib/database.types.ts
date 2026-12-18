@@ -338,7 +338,7 @@ isOneToOne: false
                            },
 "my_reading":
 { Args: Record<PropertyKey, never>; Returns: {
-              "can_edit": boolean,"can_log": boolean,"daily_cap_minutes": number,"ends_on": string,"event_name": string,"first_name": string,"goal_is_default": boolean,"goal_minutes": number,"last_name": string,"minutes_read": number,"minutes_today": number,"starts_on": string,"student_id": string,"today": string
+              "can_edit": boolean,"can_log": boolean,"daily_cap_minutes": number,"edit_until": string,"ends_on": string,"event_name": string,"first_name": string,"goal_is_default": boolean,"goal_minutes": number,"last_name": string,"minutes_read": number,"minutes_today": number,"starts_on": string,"student_id": string,"today": string
             }[]
                            },
 "regenerate_class_code":

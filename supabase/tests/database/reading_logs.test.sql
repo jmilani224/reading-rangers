@@ -6,7 +6,7 @@
 -- event), PB (school B).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(40);
+select plan(41);
 
 -- ------------------------------------------------------------------ fixture (as postgres)
 insert into auth.users (id, email, email_confirmed_at) values
@@ -124,6 +124,8 @@ select is((select goal_is_default from public.my_reading() where first_name = 'B
   'an own goal is not the default');
 select is((select can_log and can_edit from public.my_reading() where first_name = 'Ava'), true,
   'an open event can be logged and edited');
+select is((select edit_until from public.my_reading() where first_name = 'Ava'),
+  private.school_today('10000000-0000-0000-0000-0000000007aa') + 5 + 7, 'edits close 7 days after the end');
 select is((select event_name || ' ' || daily_cap_minutes from public.my_reading() where first_name = 'Ava'),
   'Open 300', 'the event name and daily cap come back');
 

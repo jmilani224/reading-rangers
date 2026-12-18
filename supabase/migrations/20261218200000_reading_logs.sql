@@ -5,13 +5,14 @@
 -- ---------------------------------------------------------------------------------------------
 -- my_reading: one row per child actively linked to the caller, with what the parent pages show.
 -- can_log and can_edit are the event's date rules as of today in the school's time zone, so pages
--- never repeat them (CLAUDE.md rule 6). The trigger still checks every write.
+-- never repeat them (CLAUDE.md rule 6); edit_until is the last day entries can change. The
+-- trigger still checks every write.
 -- ---------------------------------------------------------------------------------------------
 create function public.my_reading()
 returns table (student_id uuid, first_name text, last_name text, goal_minutes integer,
                goal_is_default boolean, minutes_read integer, minutes_today integer,
                event_name text, starts_on date, ends_on date, daily_cap_minutes integer,
-               today date, can_log boolean, can_edit boolean)
+               today date, can_log boolean, can_edit boolean, edit_until date)
 language sql stable security definer set search_path = '' as $$
   with kids as (
     select s.id, s.first_name, s.last_name, s.goal_minutes as own_goal, e.name as event_name,
@@ -30,7 +31,8 @@ language sql stable security definer set search_path = '' as $$
                     where r.student_id = k.id and r.read_on = k.today), 0)::integer,
          k.event_name, k.starts_on, k.ends_on, k.daily_cap_minutes, k.today,
          k.today between k.starts_on and k.ends_on,
-         k.today <= k.ends_on + k.edit_grace_days
+         k.today <= k.ends_on + k.edit_grace_days,
+         k.ends_on + k.edit_grace_days
     from kids k
    order by k.first_name, k.last_name
 $$;
