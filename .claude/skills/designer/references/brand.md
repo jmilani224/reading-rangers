@@ -109,12 +109,47 @@ Rules:
 
 Nothing else is decorative: no gradients, blobs, illustrations or confetti in v1.
 
+### Motion
+
+Small animations make the app feel alive and answer "did that work?" without words. Every new
+page or component should ask where a little motion would help, and the #7 build includes the
+moments below. The rule from "How it should feel" still holds: motion is for moments that earn it,
+not on every tap.
+
+**Signature moment: the marker walks the trail.** When minutes are logged (and when a child's
+card first appears), the marker moves along the trail from the old total to the new one, the gold
+fills in behind it, and the big number counts up in step. When the goal is reached the flag turns
+gold with a short wave. This is the one animation every family sees daily, so it gets the most
+care. Demo: ProgressTrail in the design system page.
+
+Other moments worth doing:
+- **Logging**: the gold button presses in slightly; after it succeeds, "+20" rises into the
+  hilltop and settles; the minute number ticks when steppers or quick amounts change it.
+- **Arriving**: cards fade and rise 8px, a few dozen milliseconds apart, so a page settles rather
+  than pops. Only on the first load, never on every refresh.
+- **Milestones** (a quarter, half, three quarters and the goal): a brief gold sparkle around the
+  marker. No full-screen confetti.
+- **Feedback**: chips and segmented buttons slide their selected state; a saved change gets a
+  small check that draws itself; errors appear in place without shaking.
+
+Timing and feel:
+- Small UI responses take 120 to 200ms; the trail walk takes 600 to 1200ms, scaled to the
+  distance; nothing takes longer than 1.5s or blocks a tap.
+- Ease out for things arriving, ease in-out for things moving along a path. No bounce except the
+  flag's wave.
+- Animate `transform` and `opacity` (and SVG stroke offsets), not layout, so phones stay smooth.
+- **Reduced motion is respected**: under `prefers-reduced-motion: reduce` every animation jumps to
+  its end state, and the numbers and text are already correct before any animation runs. Motion
+  never carries information that the words do not.
+- Duration and easing live in tokens (`--motion-fast`, `--motion-walk`, `--ease-out`) when the
+  first animation ships with #7.
+
 ### Components
 
 - **App bar** (`AppShell.tsx`): purple-950, the wordmark on the left, Sign out on the right.
-- **Wordmark** (`Wordmark.tsx`): a gold line mark (an open book, a peak and a star) and the name in
-  Bricolage ExtraBold. A placeholder until a real logo exists; on white the mark sits on a
-  purple-950 tile.
+- **Wordmark** (`Wordmark.tsx`): the name in Bricolage ExtraBold. No logo for now (Joel,
+  2026-12-18). Options for the wordmark are mocked in the design system page; the small line mark
+  in the app today is a placeholder until one is chosen.
 - **Buttons**: `primary` (purple-700), `secondary` (white, purple border), `gold` (the one main
   action, pill, 56px), `link`, `danger`.
 - **Chips** for choosing a child or a quick amount; selected chips get a thicker purple border and
@@ -171,6 +206,6 @@ These are proposals for #7; its spec decides the details.
 
 ## Still open
 
-- A real logo, and whether "Rangers" gets a mascot (the wordmark mark is a placeholder).
+- Which wordmark option to use (no separate logo for now); whether "Rangers" ever gets a mascot.
 - The district's exact purple and gold hex values, if they publish them.
 - Illustration style and who produces it; badge and reward artwork for goal milestones.
