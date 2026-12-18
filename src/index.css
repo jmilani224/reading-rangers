@@ -134,13 +134,12 @@ a {
 }
 
 .wordmark {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 1.25rem;
   letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
   color: var(--purple-950);
 }
 
@@ -148,29 +147,8 @@ a {
   color: var(--paper);
 }
 
-.wordmark-mark {
-  width: 1.75rem;
-  height: 1.75rem;
-  flex: none;
-  fill: none;
-  stroke: var(--gold-400);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* On white the gold mark sits on a purple tile, because gold on white is under 3:1. */
-.wordmark:not(.on-dark) .wordmark-mark {
-  background: var(--purple-950);
-  border-radius: var(--radius-sm);
-  padding: 3px;
-  width: 2rem;
-  height: 2rem;
-}
-
-.wordmark-mark circle {
-  fill: var(--gold-400);
-  stroke: none;
+.wordmark.on-dark .wordmark-accent {
+  color: var(--gold-400);
 }
 
 /* Flourish 1: the hilltop band with the gold trail (Hilltop.tsx). */
@@ -183,12 +161,7 @@ a {
 }
 
 .hilltop h1 .wordmark {
-  font-size: 1.75rem;
-}
-
-.hilltop h1 .wordmark-mark {
-  width: 2.25rem;
-  height: 2.25rem;
+  font-size: 2rem;
 }
 
 .hilltop-content {

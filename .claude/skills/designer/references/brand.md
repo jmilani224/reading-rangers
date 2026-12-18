@@ -147,9 +147,10 @@ Timing and feel:
 ### Components
 
 - **App bar** (`AppShell.tsx`): purple-950, the wordmark on the left, Sign out on the right.
-- **Wordmark** (`Wordmark.tsx`): the name in Bricolage ExtraBold. No logo for now (Joel,
-  2026-12-18). Options for the wordmark are mocked in the design system page; the small line mark
-  in the app today is a placeholder until one is chosen.
+- **Wordmark** (`Wordmark.tsx`, decided by Joel 2026-12-18): the name on one line in Bricolage
+  ExtraBold, no logo. On purple, "Reading" is white and "Rangers" is gold; on white the whole name
+  is purple-950 (a purple "Rangers" sits too close to the ink). A small badge mark beside it is
+  still being explored in the design system page.
 - **Buttons**: `primary` (purple-700), `secondary` (white, purple border), `gold` (the one main
   action, pill, 56px), `link`, `danger`.
 - **Chips** for choosing a child or a quick amount; selected chips get a thicker purple border and
@@ -206,6 +207,6 @@ These are proposals for #7; its spec decides the details.
 
 ## Still open
 
-- Which wordmark option to use (no separate logo for now); whether "Rangers" ever gets a mascot.
+- Whether the wordmark gets a small badge mark beside it; whether "Rangers" ever gets a mascot.
 - The district's exact purple and gold hex values, if they publish them.
 - Illustration style and who produces it; badge and reward artwork for goal milestones.
