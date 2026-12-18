@@ -6,12 +6,10 @@ Event starts **April 2027**.
 
 ## Now
 
-- **2026-12-01**: #2 shipped: https://reading-rangers.app is live from `main` (PR #6). Joel approved
-  the #4 data model spec. Next: build #4 (migration, pgTAP isolation tests, types). Payments (#9,
-  #10) are **paused** by Joel's call: build the rest of the app first.
-- **2026-12-09**: Joel: run on **one free-plan Supabase project** until close to launch (production
-  and previews share it; no separate dev project). Supabase Pro is now #17, due before real family
-  data arrives. #4 shipped (PR #10) and its migration is applied.
+- **2026-12-18 wrap**: #6 class codes (PR #22) and #15 brand guideline (PR #25) shipped; nothing in
+  progress. Next: spec #7 (log reading minutes, goals and progress), starting from the parent home
+  and logging mocks on the design system page. Payments (#9, #10) stay paused. Before class codes
+  go to real families: #22, #20, #17.
 
 ## Before launch
 
@@ -55,7 +53,3 @@ Event starts **April 2027**.
 - 2026-12-15 · #18 Sign-in email through Brevo on reading-rangers.app; links wait for a tap so mail scanners cannot use them; Gmail and Microsoft 365 work email tested. Joel still to check: link on a phone, and a first-time Outlook/school inbox in about a week (PR #14)
 - 2026-12-15 · #5 Email sign-in: passwordless code or link, sign-out, account home page with editable name and roles; display-name migration applied, security advisor 0 ERRORs (PR #12)
 - 2026-12-09 · #4 Data model and RLS: 12 tables, 85 pgTAP tests, generated types, goal math; migration applied, security advisor 0 ERRORs (PR #10)
-- 2026-12-01 · #2 Cloudflare hosting (Workers Builds) and the reading-rangers.app domain, build guard, security headers, `/ship` deploy check (PR #6)
-- 2026-11-10 · #3 App skeleton: Vite + React + TypeScript, supabase-js, oxlint, Vitest, CI build (PR #4)
-- 2026-11-10 · #1 Frontend stack chosen: Vite + React + TypeScript SPA on Cloudflare Pages, supabase-js with RLS (see CLAUDE.md "Stack")
-- 2026-11-10 · Repo scaffolding: `/pm`, `/ship`, code-reviewer, rls-auditor, review gate, backlog
