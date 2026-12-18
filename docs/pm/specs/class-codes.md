@@ -94,8 +94,8 @@ Joel's standing call (2026-12-01): build on written assumptions. Numbered on fro
 1. **Home, parent** (replaces "Soon you will enter your child's class code here"):
    - **Your children**: a card per linked child: first and last name, grade, class, school,
      "Also linked: N other adults", and **Unlink** (asks to confirm).
-   - **Add a child**: class code (one box, shown in capitals as typed, dash after three
-     characters), child's first name, child's last name, **Link**. On success the new card appears
+   - **Add a child**: class code (one box, shown in capitals as typed, six characters with no
+     dash, the same way staff see it; Joel, 2026-12-18), child's first name, child's last name, **Link**. On success the new card appears
      with "Linked to Maya in Ms. Rivera's class at Lincoln Elementary". On failure, the database's message.
    - If the account has no name yet, the form asks for it first (A31).
    - Mobile first (rule 9): one column, large inputs, the code box uses a text keyboard with
@@ -145,8 +145,8 @@ the try limit) are quiet.
   `school_id` is the child's; a parent cannot call `remove_parent_link` or `class_parent_links`;
   a teacher cannot remove a link in another class; `my_children` returns only the caller's
   children and a count, never other adults' ids; nobody can select or write `link_attempts`.
-- **Vitest** (`src/domain/classCode.ts`): formatting the code as typed (capitals, dash after
-  three, drops spaces, max six) and the "Also linked" wording for 0, 1 and many.
+- **Vitest** (`src/domain/classCode.ts`): formatting the code as typed (capitals, no dash,
+  drops spaces, max six) and the "Also linked" wording for 0, 1 and many.
 - **No tests** for the pages (layout).
 
 Existing tests replaced by this spec: **none**. One #4 test may need updating if it asserts the

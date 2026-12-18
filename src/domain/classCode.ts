@@ -6,18 +6,17 @@
 const CODE_ALPHABET = /[^ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/g
 
 /**
- * The code box as the parent types: capitals, a dash after three characters, at most six
- * characters. "abc 23" becomes "ABC-23". Look-alike letters the codes never use are dropped, so a
- * typed O or 1 never silently turns into another character.
+ * The code box as the parent types: capitals, at most six characters, written the same way staff
+ * see the code (no dash). "abc 23" becomes "ABC23". Spaces, dashes and look-alike letters the codes
+ * never use are dropped, so a typed O or 1 never silently turns into another character.
  */
 export function formatCodeInput(raw: string): string {
-  const chars = raw.toUpperCase().replace(CODE_ALPHABET, '').slice(0, 6)
-  return chars.length > 3 ? `${chars.slice(0, 3)}-${chars.slice(3)}` : chars
+  return raw.toUpperCase().replace(CODE_ALPHABET, '').slice(0, 6)
 }
 
 /** Whether the box holds a full six-character code. */
 export function isCompleteCode(formatted: string): boolean {
-  return formatted.replace('-', '').length === 6
+  return formatted.length === 6
 }
 
 export type ClaimResult =
