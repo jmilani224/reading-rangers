@@ -1,6 +1,6 @@
 # Spec: log reading minutes, goals and progress (#7)
 
-Status: **SPEC_WRITTEN** 2026-12-18. Awaiting Joel's approval.
+Status: **SPEC_APPROVED** by Joel, 2026-12-18 (teacher minutes in #7; goals editable during the event).
 
 ## Why
 
@@ -164,7 +164,7 @@ For Joel:
 One PR, or two if it grows (database first, then screens).
 
 ## Approval checklist
-- [ ] Joel approves this spec
+- [x] Joel approves this spec (2026-12-18)
 - [ ] Open questions resolved (PTA questions included)
 - [ ] Privacy check: each role sees only what it should (deliberate choices: co-parents shown as
       "Another adult", A40; teachers see totals only, A45)

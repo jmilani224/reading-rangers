@@ -314,6 +314,11 @@ isOneToOne: false
               "display_name": string,"linked_at": string,"student_id": string,"user_id": string
             }[]
                            },
+"class_reading":
+{ Args: { "p_class": string }; Returns: {
+              "goal_minutes": number,"minutes_read": number,"student_id": string
+            }[]
+                           },
 "import_roster":
 { Args: { "p_dry_run": boolean,"p_event": string,"p_rows": Json }; Returns: Json
                            },
@@ -329,6 +334,11 @@ isOneToOne: false
 "my_children":
 { Args: Record<PropertyKey, never>; Returns: {
               "class_name": string,"first_name": string,"grade": number,"last_name": string,"linked_at": string,"other_adults": number,"school_name": string,"student_id": string
+            }[]
+                           },
+"my_reading":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "can_edit": boolean,"can_log": boolean,"daily_cap_minutes": number,"ends_on": string,"event_name": string,"first_name": string,"goal_is_default": boolean,"goal_minutes": number,"last_name": string,"minutes_read": number,"minutes_today": number,"starts_on": string,"student_id": string,"today": string
             }[]
                            },
 "regenerate_class_code":
