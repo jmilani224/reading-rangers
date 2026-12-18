@@ -134,6 +134,9 @@ a {
 }
 
 .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 1.25rem;
@@ -149,6 +152,28 @@ a {
 
 .wordmark.on-dark .wordmark-accent {
   color: var(--gold-400);
+}
+
+/* The pennant badge: a solid gold disc. On white its edge is under 3:1, which is fine for a
+   decorative mark beside the name; the purple pennant inside carries the shape. */
+.wordmark-badge {
+  width: 1.4em;
+  height: 1.4em;
+  flex: none;
+}
+
+.wordmark-badge-disc {
+  fill: var(--gold-400);
+}
+
+.wordmark-badge-icon {
+  fill: var(--purple-950);
+}
+
+.wordmark-badge-pennant {
+  stroke: var(--purple-950);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
 }
 
 /* Flourish 1: the hilltop band with the gold trail (Hilltop.tsx). */
