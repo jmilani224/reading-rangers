@@ -33,8 +33,10 @@ export default function AppShell({ wide = false, children }: { wide?: boolean; c
           <Link to="/" className="brand">
             <Wordmark onDark />
           </Link>
-          <button type="button" className="secondary" onClick={onSignOut} disabled={signingOut}>
-            {signingOut ? 'Signing out…' : 'Sign out'}
+          {/* The label stays "Sign out" while busy (disabled + aria-busy) so the button keeps its width
+              and the larger wordmark still fits a 320px phone on one line. */}
+          <button type="button" className="secondary" onClick={onSignOut} disabled={signingOut} aria-busy={signingOut}>
+            Sign out
           </button>
         </div>
       </header>

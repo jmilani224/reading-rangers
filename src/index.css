@@ -157,8 +157,8 @@ a {
 /* The pennant badge: a solid gold disc. On white its edge is under 3:1, which is fine for a
    decorative mark beside the name; the purple pennant inside carries the shape. */
 .wordmark-badge {
-  width: 1.4em;
-  height: 1.4em;
+  width: 1.2em;
+  height: 1.2em;
   flex: none;
   /* Centering on the line box puts the disc on the capitals' middle, but the name's weight sits on
      its lowercase letters and baseline, so the disc reads low. Lift it slightly. */
@@ -189,7 +189,7 @@ a {
 }
 
 .hilltop h1 .wordmark {
-  font-size: clamp(1.5rem, 8vw, 2rem); /* fits a 320px phone with the badge */
+  font-size: clamp(1.75rem, 9vw, 2.25rem); /* fits a 320px phone with the badge */
 }
 
 .hilltop-content {
@@ -451,10 +451,11 @@ ul.plain {
   }
 }
 
-/* Small phones: the wordmark shrinks with the screen so it and Sign out (or "Signing out…") stay
-   on one line without sideways scroll. */
+/* Small phones: the wordmark shrinks with the screen so it and Sign out stay on one line without
+   sideways scroll. The button keeps a constant label while busy (AppShell.tsx) because
+   "Signing out…" would overflow at 320px. */
 .appbar .wordmark {
-  font-size: clamp(0.9rem, 4.4vw, 1.25rem);
+  font-size: clamp(1rem, 5.6vw, 1.5rem);
 }
 
 .appbar button.secondary {
