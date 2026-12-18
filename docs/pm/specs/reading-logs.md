@@ -35,24 +35,27 @@ with the event's 600-minute default (A9).
 | A39 | **Several entries a day are allowed** and add up toward the cap (as #4 built it). The form shows "Already logged today: 20 minutes" for the chosen child and day so families don't double-log by mistake. | None. |
 | A40 | **Any linked adult can fix or delete any home entry for their child**, including one another adult made, until the edit window closes. (The #4 policies already allow this.) The list says "You" or "Another adult" beside each entry, never a name (same as A34). A class session entry (#8) shows "Class reading" and only its teacher can remove it. | A policy change to limit edits to the adult who logged it. |
 | A41 | **Parents may change their child's goal at any time** until the edit window closes, between 1 and 100,000 minutes, or go back to the school's default. | Add a date check to `set_student_preferences`. |
-| A42 | **Before the event starts**, home shows the start date and the Log reading button is replaced by "Reading starts <start date>". **After the event ends**, logging new days stops, but entries can still be fixed until the edit window closes, and home says until when. After that, everything is read only. | The flags come from one database function, so the page changes nothing. |
+| A42 | **Before the event starts**, home shows the start date and no Log reading button. **After the event ends**, families can still add or fix minutes for the event's days until the edit window closes (the #4 trigger already allows this), and home says until when. After that, everything is read only. The days come from the database (`log_from`, `log_until`). | The range comes from one database function, so the page changes nothing. |
 | A43 | **The hilltop shows the family total**: every linked child's minutes added together, for the current event. With one child it is that child's total. | Display only. |
 | A44 | **Gentle pacing only.** A child card may say "About 15 minutes a day reaches the goal" (from `goalProgress`), never "behind" or a countdown (brand voice). Once the goal is met: "Goal reached! Every extra minute still counts." | Copy. |
-| A45 | **Teachers see minutes, not entries.** Teacher home adds each student's total and percent of goal. Teachers do not see a family's individual entries or who logged them. | A function change. |
+| A45 | **Teachers see minutes, not entries.** Teacher home adds each student's total and percent of goal. Teachers do not see a family's individual entries or who logged them, and this is enforced in RLS: the teacher branch of the `reading_logs` policies now covers only class session entries (#8), and teachers no longer add or edit home entries directly (found in the #7 RLS audit). | A policy change. |
 
 ## What changes
 
 ### Data (one migration, expand only)
 
-No table changes. Two read functions, `security definer`, `stable`, `search_path = ''`, granted to
+No table changes. The `reading_logs` policies are narrowed for teachers (A45), and
+`set_student_preferences` applies the edit window to goal changes only (never to hiding a child
+from leaderboards). Two read functions, `security definer`, `stable`, `search_path = ''`, granted to
 `authenticated` only:
 
 - **`my_reading()`**: one row per actively linked child (the same children as `my_children()`):
   `student_id`, `first_name`, `goal_minutes` (the child's own or the event default, with
   `goal_is_default`), `minutes_read` (sum of all entries), `minutes_today`, `event_name`,
   `starts_on`, `ends_on`, `daily_cap_minutes`, `today` (school time zone), `can_log` (today is
-  within the event), `can_edit` (today is on or before `ends_on + edit_grace_days`). The page uses
-  `can_log` and `can_edit` instead of repeating the date rules (CLAUDE.md rule 6).
+  within the event), `can_edit` (today is on or before `ends_on + edit_grace_days`), `edit_until`,
+  and `log_from` / `log_until` (the days an entry can be added for, A42). The page uses these
+  instead of repeating the date rules (CLAUDE.md rule 6).
 - **`class_reading(p_class uuid)`**: for the class's teacher or a school admin, one row per active
   student: `student_id`, `minutes_read`, `goal_minutes`. Raises the same "only this class's teacher"
   error as `class_parent_links`.
@@ -131,7 +134,8 @@ reading); milestone crossings (which of 25/50/75/100 a log just passed, for the 
 
 No tests for page layout or animation.
 
-Existing tests replaced by this spec: **none**.
+Existing tests replaced by this spec: one #4 assertion in `rls_isolation.test.sql` expected a
+teacher to read a home entry; it now expects none (A45).
 
 ## Open questions
 

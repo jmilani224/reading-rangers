@@ -64,22 +64,24 @@ export default function ProgressTrail({
 
   useEffect(() => {
     const start = from ?? minutes
-    if (start === minutes || prefersReducedMotion()) {
+    // Walk only forwards: a total that went down (an entry deleted meanwhile) just shows the end.
+    if (start >= minutes || prefersReducedMotion()) {
       draw(minutes)
       setShown(minutes)
       return
     }
     const root = svg.current
     const marks = milestonesCrossed(start, minutes, goal)
-    const sparkle = () =>
-      root?.querySelector('.trail-sparkle')?.animate?.([{ opacity: 1, r: 11 }, { opacity: 0, r: 24 }], {
-        duration: 500,
-        easing: 'ease-out',
-      })
-    // 600 to 1200ms, scaled to the distance (brand.md "Timing and feel").
-    const duration = 600 + 600 * Math.min(((minutes - start) / goal) * 3, 1)
+    const play = (selector: string, keyframes: Keyframe[], duration: number, easing: string) => {
+      const animation = root?.querySelector(selector)?.animate?.(keyframes, { duration, easing })
+      if (animation) running.push(animation)
+    }
+    const sparkle = () => play('.trail-sparkle', [{ opacity: 1, r: 11 }, { opacity: 0, r: 24 }], 500, 'ease-out')
+    // 600 to 1200ms, scaled to the distance (brand.md "Timing and feel"). start < minutes here.
+    const duration = 600 + 600 * Math.min(((minutes - start) / Math.max(goal, 1)) * 3, 1)
     let frame = 0
     let t0: number | null = null
+    const running: Animation[] = []
     const step = (now: number) => {
       t0 ??= now
       const k = Math.min((now - t0) / duration, 1)
@@ -92,14 +94,19 @@ export default function ProgressTrail({
       }
       if (k < 1) frame = requestAnimationFrame(step)
       else if (minutes >= goal) {
-        root?.querySelector('.trail-flag')?.animate?.(
+        play(
+          '.trail-flag',
           [{ transform: 'skewY(0)' }, { transform: 'skewY(-12deg)' }, { transform: 'skewY(8deg)' }, { transform: 'skewY(0)' }],
-          { duration: 700, easing: 'ease-in-out' },
+          700,
+          'ease-in-out',
         )
       }
     }
     frame = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(frame)
+      for (const animation of running) animation.cancel()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [from, minutes, goal])
 

@@ -20,8 +20,6 @@ import {
   type Entry,
 } from './reading.ts'
 
-const april = { starts_on: '2027-04-05', ends_on: '2027-04-30', can_edit: true }
-
 describe('familyTotal', () => {
   it('adds every child, and is 0 with none', () => {
     expect(familyTotal([{ minutes_read: 340 }, { minutes_read: 180 }])).toBe(520)
@@ -41,8 +39,9 @@ describe('addDays', () => {
 })
 
 describe('dayChoices', () => {
-  it('offers today and yesterday in the middle of the event', () => {
-    expect(dayChoices({ ...april, today: '2027-04-10' })).toEqual({
+  const range = { log_from: '2027-04-05', log_until: '2027-04-10' }
+  it('offers today and yesterday inside the range the database gives', () => {
+    expect(dayChoices({ ...range, today: '2027-04-10' })).toEqual({
       today: '2027-04-10',
       yesterday: '2027-04-09',
       earliest: '2027-04-05',
@@ -50,31 +49,41 @@ describe('dayChoices', () => {
     })
   })
   it('has no yesterday on the first day', () => {
-    expect(dayChoices({ ...april, today: '2027-04-05' })).toMatchObject({ today: '2027-04-05', yesterday: null })
+    expect(dayChoices({ log_from: '2027-04-05', log_until: '2027-04-05', today: '2027-04-05' })).toMatchObject({
+      today: '2027-04-05',
+      yesterday: null,
+    })
   })
-  it('offers nothing before the event starts', () => {
-    expect(dayChoices({ ...april, today: '2027-04-04' })).toBeNull()
+  it('offers nothing when the database says no day can be logged', () => {
+    expect(dayChoices({ log_from: null, log_until: null, today: '2027-04-04' })).toBeNull()
   })
-  it('after the event, offers its days but not today, until the database closes edits', () => {
-    expect(dayChoices({ ...april, today: '2027-05-01' })).toEqual({
+  it('after the event, offers its days but not today', () => {
+    expect(dayChoices({ log_from: '2027-04-05', log_until: '2027-04-30', today: '2027-05-01' })).toEqual({
       today: null,
       yesterday: '2027-04-30',
       earliest: '2027-04-05',
       latest: '2027-04-30',
     })
-    expect(dayChoices({ ...april, today: '2027-05-03' })).toMatchObject({ today: null, yesterday: null })
-    expect(dayChoices({ ...april, today: '2027-05-08', can_edit: false })).toBeNull()
+    expect(dayChoices({ log_from: '2027-04-05', log_until: '2027-04-30', today: '2027-05-03' })).toMatchObject({
+      today: null,
+      yesterday: null,
+    })
   })
 })
 
 describe('sharedDayChoices', () => {
   it('is the overlap of the children’s ranges', () => {
-    const a = { ...april, today: '2027-04-10' }
-    const b = { ...april, starts_on: '2027-04-08', today: '2027-04-10' }
+    const a = { log_from: '2027-04-05', log_until: '2027-04-10', today: '2027-04-10' }
+    const b = { log_from: '2027-04-08', log_until: '2027-04-10', today: '2027-04-10' }
     expect(sharedDayChoices([a, b])).toEqual({ today: '2027-04-10', yesterday: '2027-04-09', earliest: '2027-04-08', latest: '2027-04-10' })
   })
   it('is null when any child cannot be logged, or with no children', () => {
-    expect(sharedDayChoices([{ ...april, today: '2027-04-10' }, { ...april, today: '2027-04-01' }])).toBeNull()
+    expect(
+      sharedDayChoices([
+        { log_from: '2027-04-05', log_until: '2027-04-10', today: '2027-04-10' },
+        { log_from: null, log_until: null, today: '2027-04-10' },
+      ]),
+    ).toBeNull()
     expect(sharedDayChoices([])).toBeNull()
   })
 })
@@ -86,6 +95,8 @@ describe('minutes input', () => {
     expect(parseMinutes('2.5')).toBeNull()
     expect(parseMinutes('-5')).toBeNull()
     expect(parseMinutes('20 min')).toBeNull()
+    expect(parseMinutes('100000')).toBe(100000)
+    expect(parseMinutes('1000000')).toBeNull()
   })
   it('steps to the next multiple of 5 within 1 and the cap', () => {
     expect(stepMinutes(20, 1, 300)).toBe(25)

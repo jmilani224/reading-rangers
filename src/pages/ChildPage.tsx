@@ -13,7 +13,7 @@ import {
   type ChildReading,
   type Entry,
 } from '../domain/reading.ts'
-import { loadEntries, loadMyReading } from '../lib/reading.ts'
+import { loadEntries, loadMyReading, setGoal } from '../lib/reading.ts'
 import { getSupabase } from '../lib/supabase.ts'
 
 // A child's page (#7, spec "Screens" 3): their trail and total, the goal with Change goal, and
@@ -155,15 +155,9 @@ function GoalForm({ child, onSaved }: { child: ChildReading; onSaved: () => void
     setSaving(true)
     setError(null)
     try {
-      const { error: rpcError } = await getSupabase().rpc('set_student_preferences', {
-        p_student: child.student_id,
-        // The generated types cannot say these may be null; the function reads null as "use the
-        // school's goal" and "leave leaderboard visibility as it is" (#4 migration).
-        p_goal_minutes: goalMinutes as number,
-        p_hide_from_leaderboards: null as unknown as boolean,
-      })
-      if (rpcError) {
-        setError(rpcError.message)
+      const message = await setGoal(child.student_id, goalMinutes)
+      if (message) {
+        setError(message)
         return
       }
       setOpen(false)

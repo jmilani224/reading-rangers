@@ -1,18 +1,22 @@
 -- Log reading minutes, goals and progress (#7, spec docs/pm/specs/reading-logs.md).
--- Expand only: two read functions, and the edit window on goal changes. No table changes; the #4
--- trigger on reading_logs keeps every rule for writes (who, the event window, the daily cap).
+-- Expand only: two read functions, the edit window on goal changes, and narrower teacher policies
+-- on reading_logs (A45: teachers see totals, not a family's entries or who logged them). No table
+-- changes; the #4 trigger on reading_logs keeps every rule for writes (who, the window, the cap).
 
 -- ---------------------------------------------------------------------------------------------
 -- my_reading: one row per child actively linked to the caller, with what the parent pages show.
--- can_log and can_edit are the event's date rules as of today in the school's time zone, so pages
--- never repeat them (CLAUDE.md rule 6); edit_until is the last day entries can change. The
--- trigger still checks every write.
+-- The date rules come from here, as of today in the school's time zone, so pages never repeat them
+-- (CLAUDE.md rule 6): log_from and log_until are the days an entry can be added for (the event's
+-- days up to today, while the edit window is open; both null when none, A42), can_log says whether
+-- today is one of them, can_edit whether entries and the goal can still change, and edit_until is
+-- the last day they can. The trigger still checks every write.
 -- ---------------------------------------------------------------------------------------------
 create function public.my_reading()
 returns table (student_id uuid, first_name text, last_name text, goal_minutes integer,
                goal_is_default boolean, minutes_read integer, minutes_today integer,
                event_name text, starts_on date, ends_on date, daily_cap_minutes integer,
-               today date, can_log boolean, can_edit boolean, edit_until date)
+               today date, can_log boolean, can_edit boolean, edit_until date,
+               log_from date, log_until date)
 language sql stable security definer set search_path = '' as $$
   with kids as (
     select s.id, s.first_name, s.last_name, s.goal_minutes as own_goal, e.name as event_name,
@@ -32,7 +36,10 @@ language sql stable security definer set search_path = '' as $$
          k.event_name, k.starts_on, k.ends_on, k.daily_cap_minutes, k.today,
          k.today between k.starts_on and k.ends_on,
          k.today <= k.ends_on + k.edit_grace_days,
-         k.ends_on + k.edit_grace_days
+         k.ends_on + k.edit_grace_days,
+         case when k.today >= k.starts_on and k.today <= k.ends_on + k.edit_grace_days then k.starts_on end,
+         case when k.today >= k.starts_on and k.today <= k.ends_on + k.edit_grace_days
+              then least(k.today, k.ends_on) end
     from kids k
    order by k.first_name, k.last_name
 $$;
@@ -65,7 +72,8 @@ end $$;
 
 -- ---------------------------------------------------------------------------------------------
 -- set_student_preferences: parents may change the goal at any time until the edit window closes
--- (spec A41; admins any time). Same signature and behaviour otherwise.
+-- (spec A41; admins any time). Hiding a child from leaderboards is never time-locked, so the window
+-- applies only when the goal changes. Same signature and behaviour otherwise.
 -- ---------------------------------------------------------------------------------------------
 create or replace function public.set_student_preferences(
   p_student uuid, p_goal_minutes integer, p_hide_from_leaderboards boolean
@@ -79,7 +87,8 @@ begin
   if v_school is null or not (private.is_parent_of(p_student) or private.is_school_admin(v_school)) then
     raise exception 'You can only change settings for your own child.';
   end if;
-  if not private.is_school_admin(v_school) then
+  if not private.is_school_admin(v_school)
+     and p_goal_minutes is distinct from (select goal_minutes from public.students where id = p_student) then
     select e.* into v_event from public.events e
       join public.classes c on c.event_id = e.id
       join public.students s on s.class_id = c.id
@@ -99,6 +108,29 @@ begin
          hide_from_leaderboards = coalesce(p_hide_from_leaderboards, hide_from_leaderboards)
    where id = p_student;
 end $$;
+
+-- ---------------------------------------------------------------------------------------------
+-- reading_logs: teachers see and remove only class session entries (#8 adds those), never a
+-- family's home entries or who logged them (A45); they no longer add or edit entries directly.
+-- Parents and admins are unchanged. No page reads home entries as a teacher.
+-- ---------------------------------------------------------------------------------------------
+drop policy reading_logs_select on public.reading_logs;
+create policy reading_logs_select on public.reading_logs for select to authenticated
+  using (private.is_school_admin(school_id) or private.is_parent_of(student_id)
+         or (class_session_id is not null and private.teaches_student(student_id)));
+drop policy reading_logs_insert on public.reading_logs;
+create policy reading_logs_insert on public.reading_logs for insert to authenticated
+  with check (class_session_id is null
+              and (private.is_parent_of(student_id) or private.is_school_admin(school_id)));
+drop policy reading_logs_update on public.reading_logs;
+create policy reading_logs_update on public.reading_logs for update to authenticated
+  using (class_session_id is null and (private.is_parent_of(student_id) or private.is_school_admin(school_id)))
+  with check (class_session_id is null and (private.is_parent_of(student_id) or private.is_school_admin(school_id)));
+drop policy reading_logs_delete on public.reading_logs;
+create policy reading_logs_delete on public.reading_logs for delete to authenticated
+  using ((class_session_id is null and private.is_parent_of(student_id))
+         or (class_session_id is not null and private.teaches_student(student_id))
+         or private.is_school_admin(school_id));
 
 revoke all on function public.my_reading(), public.class_reading(uuid) from public, anon;
 grant execute on function public.my_reading(), public.class_reading(uuid) to authenticated;

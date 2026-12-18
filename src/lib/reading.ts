@@ -27,17 +27,34 @@ export async function loadEntries(studentIds: readonly string[]): Promise<Entry[
 // each child's old total). Kept in memory only: a reload shows the plain home page.
 export type JustLogged = { minutes: number; names: string[]; before: Record<string, number> }
 
-let justLogged: JustLogged | null = null
+let justLogged: (JustLogged & { at: number }) | null = null
+
+/** Only a log from the last minute is celebrated, so a failed trip home never replays an old one. */
+const FRESH_MS = 60_000
 
 export function rememberLogged(value: JustLogged): void {
-  justLogged = value
+  justLogged = { ...value, at: Date.now() }
 }
 
 /** The last log, if the home page has not shown it yet. Call clearLogged() once it is shown. */
 export function peekLogged(): JustLogged | null {
-  return justLogged
+  return justLogged && Date.now() - justLogged.at < FRESH_MS ? justLogged : null
 }
 
 export function clearLogged(): void {
   justLogged = null
+}
+
+/**
+ * Sets a child's goal, or with null goes back to the school's goal. Leaderboard visibility is left
+ * as it is. The generated types cannot say these arguments may be null; set_student_preferences
+ * reads null as "the school's goal" and "leave it as it is" (#4 migration), so the casts live here.
+ */
+export async function setGoal(studentId: string, goalMinutes: number | null): Promise<string | null> {
+  const { error } = await getSupabase().rpc('set_student_preferences', {
+    p_student: studentId,
+    p_goal_minutes: goalMinutes as number,
+    p_hide_from_leaderboards: null as unknown as boolean,
+  })
+  return error ? error.message : null
 }

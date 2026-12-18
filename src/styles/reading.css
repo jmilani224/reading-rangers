@@ -279,11 +279,6 @@ a.gold {
   width: 6rem;
 }
 
-/* Teacher home: minutes beside each student. */
-.class-minutes {
-  font-variant-numeric: tabular-nums;
-}
-
 /* ---- Motion (brand.md "Motion"). Every animation is opt-in under no-preference, so reduced motion
    gets the end state with nothing moving. */
 

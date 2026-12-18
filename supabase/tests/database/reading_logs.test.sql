@@ -6,7 +6,7 @@
 -- event), PB (school B).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(41);
+select plan(53);
 
 -- ------------------------------------------------------------------ fixture (as postgres)
 insert into auth.users (id, email, email_confirmed_at) values
@@ -18,7 +18,8 @@ insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000007f2', 'p2@rl.test', now()),
   ('00000000-0000-0000-0000-0000000007f3', 'p3@rl.test', now()),
   ('00000000-0000-0000-0000-0000000007f4', 'p4@rl.test', now()),
-  ('00000000-0000-0000-0000-0000000007f5', 'pb@rl.test', now());
+  ('00000000-0000-0000-0000-0000000007f5', 'pb@rl.test', now()),
+  ('00000000-0000-0000-0000-0000000007f6', 'pending@rl.test', now());
 
 insert into public.schools (id, name, slug, timezone) values
   ('10000000-0000-0000-0000-0000000007aa', 'Reading A', 'reading-a', 'Pacific/Kiritimati'),
@@ -75,6 +76,7 @@ insert into public.parent_links (user_id, student_id, status) values
   ('00000000-0000-0000-0000-0000000007f1', '40000000-0000-0000-0000-0000000007a5', 'active'),
   ('00000000-0000-0000-0000-0000000007f2', '40000000-0000-0000-0000-0000000007a1', 'active'),
   ('00000000-0000-0000-0000-0000000007f3', '40000000-0000-0000-0000-0000000007a1', 'removed'),
+  ('00000000-0000-0000-0000-0000000007f6', '40000000-0000-0000-0000-0000000007a1', 'pending'),
   ('00000000-0000-0000-0000-0000000007f4', '40000000-0000-0000-0000-0000000007a6', 'active'),
   ('00000000-0000-0000-0000-0000000007f4', '40000000-0000-0000-0000-0000000007a7', 'active'),
   ('00000000-0000-0000-0000-0000000007f4', '40000000-0000-0000-0000-0000000007a8', 'active'),
@@ -138,6 +140,10 @@ select throws_ok($$insert into public.reading_logs (student_id, read_on, minutes
   'a two-child log where one child goes over the cap names that child');
 select is((select minutes_today from public.my_reading() where first_name = 'Ben'), 0,
   'and nothing was saved for the other child');
+select throws_like($$insert into public.reading_logs (student_id, read_on, minutes) values
+    ('40000000-0000-0000-0000-0000000007a2', private.school_today('10000000-0000-0000-0000-0000000007aa'), 200),
+    ('40000000-0000-0000-0000-0000000007a2', private.school_today('10000000-0000-0000-0000-0000000007aa'), 200)$$,
+  'That would put Ben over 300 minutes%', 'two rows for one child in one insert count together toward the cap');
 select lives_ok($$insert into public.reading_logs (student_id, read_on, minutes) values
     ('40000000-0000-0000-0000-0000000007a2', private.school_today('10000000-0000-0000-0000-0000000007aa'), 10),
     ('40000000-0000-0000-0000-0000000007a1', private.school_today('10000000-0000-0000-0000-0000000007aa'), 10)$$,
@@ -169,11 +175,33 @@ select is((select count(*)::int from public.reading_logs where id = '50000000-00
 -- ------------------------------------------------------------------ others get nothing of P1's
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000007f3"}';
 select is((select count(*)::int from public.my_reading()), 0, 'a removed adult gets no rows');
+select is((select count(*)::int from public.reading_logs), 0, 'a removed adult cannot read entries');
+update public.reading_logs set minutes = 1 where id = '50000000-0000-0000-0000-0000000007a1';
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000007f6"}';
+select is((select count(*)::int from public.my_reading()), 0, 'a pending link gets no rows');
+select is((select count(*)::int from public.reading_logs), 0, 'a pending link cannot read entries');
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000007f5"}';
 select results_eq($$select student_id from public.my_reading()$$,
   $$values ('40000000-0000-0000-0000-0000000007b1'::uuid)$$, 'a school B parent gets only their child');
+select is((select count(*)::int from public.reading_logs where school_id = '10000000-0000-0000-0000-0000000007aa'), 0,
+  'a school B parent cannot read school A entries');
+delete from public.reading_logs where id = '50000000-0000-0000-0000-0000000007a1';
+
+-- ------------------------------------------------------------------ the teacher sees totals, not entries (A45)
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000007c1"}';
 select is((select count(*)::int from public.my_reading()), 0, 'a teacher with no children gets no rows');
+select is((select count(*)::int from public.reading_logs where class_session_id is null), 0,
+  'a teacher cannot read a family''s home entries or who logged them');
+select is((select count(*)::int from public.reading_logs where class_session_id is not null), 1,
+  'a teacher can read their class session entries');
+update public.reading_logs set minutes = 1 where id = '50000000-0000-0000-0000-0000000007a1';
+select throws_ok($$insert into public.reading_logs (student_id, read_on, minutes) values
+    ('40000000-0000-0000-0000-0000000007a3', private.school_today('10000000-0000-0000-0000-0000000007aa'), 10)$$,
+  '42501', null, 'a teacher cannot add a home entry directly');
+reset role;
+select is((select minutes from public.reading_logs where id = '50000000-0000-0000-0000-0000000007a1'), 25,
+  'nobody outside the family changed the entry (removed adult, school B parent, teacher)');
+set local role authenticated;
 
 -- ------------------------------------------------------------------ P4: the date boundaries
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000007f4"}';
@@ -181,6 +209,13 @@ select results_eq($$select first_name, can_log, can_edit from public.my_reading(
   $$values ('Fay', false, true), ('Gus', false, true), ('Hal', false, false),
            ('Ida', false, true), ('Jo', true, true)$$,
   'before the start: no logging; after the end: edits until the window closes; a one-day event today: both');
+select is((select count(*)::int from public.my_reading() where log_until is null), 2,
+  'nothing can be logged before the start or after the window closes');
+select results_eq($$select first_name, log_from - starts_on, log_until - ends_on from public.my_reading() where log_until is not null$$,
+  $$values ('Gus', 0, 0), ('Ida', 0, 0), ('Jo', 0, 0)$$,
+  'after the end, the event''s days stay loggable until the window closes; today is the last day');
+select lives_ok($$select public.set_student_preferences('40000000-0000-0000-0000-0000000007a8', null, true)$$,
+  'hiding a child from leaderboards is never locked by the window');
 select throws_ok($$select public.set_student_preferences('40000000-0000-0000-0000-0000000007a8', 500, null)$$,
   null, 'The read-a-thon is closed for changes.', 'a parent cannot change the goal after the window closes');
 select lives_ok($$select public.set_student_preferences('40000000-0000-0000-0000-0000000007a9', 500, null)$$,

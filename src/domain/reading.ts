@@ -23,6 +23,9 @@ export type ChildReading = {
   can_log: boolean
   can_edit: boolean
   edit_until: IsoDate
+  /** First and last day an entry can be added for, from the database; null when none (A42). */
+  log_from: IsoDate | null
+  log_until: IsoDate | null
 }
 
 /** One reading entry as the page reads it from `reading_logs`. */
@@ -49,30 +52,30 @@ export function addDays(day: IsoDate, days: number): IsoDate {
 }
 
 export type DayChoices = {
-  /** Today, when it is a day of the event. */
+  /** Today, when an entry can be added for it. */
   today: IsoDate | null
-  /** Yesterday, when it is a day of the event. */
+  /** Yesterday, when an entry can be added for it. */
   yesterday: IsoDate | null
-  /** The range "Other day" offers: the event's start to today or its end, whichever is first. */
+  /** The range "Other day" offers. */
   earliest: IsoDate
   latest: IsoDate
 }
 
 /**
- * The days a family can pick on Log reading (spec A38): any day of the event up to today, in the
- * school's time zone (`today` comes from the database). Null when no day can be logged: before the
- * event starts, or once the database says the edit window has closed.
+ * The days a family can pick on Log reading (spec A38, A42). The range comes from the database
+ * (`log_from`, `log_until` in my_reading: the event's days up to today in the school's time zone,
+ * while the edit window is open); this only labels Today and Yesterday inside it. Null when no day
+ * can be logged.
  */
-export function dayChoices(child: Pick<ChildReading, 'today' | 'starts_on' | 'ends_on' | 'can_edit'>): DayChoices | null {
-  if (!child.can_edit) return null
-  const latest = child.today < child.ends_on ? child.today : child.ends_on
-  if (latest < child.starts_on) return null
-  const inEvent = (day: IsoDate) => day >= child.starts_on && day <= latest
+export function dayChoices(child: Pick<ChildReading, 'today' | 'log_from' | 'log_until'>): DayChoices | null {
+  const { log_from: earliest, log_until: latest } = child
+  if (earliest === null || latest === null) return null
+  const inRange = (day: IsoDate) => day >= earliest && day <= latest
   const yesterday = addDays(child.today, -1)
   return {
-    today: inEvent(child.today) ? child.today : null,
-    yesterday: inEvent(yesterday) ? yesterday : null,
-    earliest: child.starts_on,
+    today: inRange(child.today) ? child.today : null,
+    yesterday: inRange(yesterday) ? yesterday : null,
+    earliest,
     latest,
   }
 }
@@ -81,7 +84,7 @@ export function dayChoices(child: Pick<ChildReading, 'today' | 'starts_on' | 'en
  * Days that every chosen child can be logged for: the overlap of their events' ranges. Children at
  * one school share an event, so this is almost always one child's range.
  */
-export function sharedDayChoices(children: readonly Pick<ChildReading, 'today' | 'starts_on' | 'ends_on' | 'can_edit'>[]): DayChoices | null {
+export function sharedDayChoices(children: readonly Pick<ChildReading, 'today' | 'log_from' | 'log_until'>[]): DayChoices | null {
   const each = children.map(dayChoices)
   if (each.length === 0 || each.some((choice) => choice === null)) return null
   const all = each as DayChoices[]
@@ -100,7 +103,7 @@ export const QUICK_AMOUNTS = [10, 15, 20, 30, 45, 60] as const
 /** A typed minute count: a whole number, or null for anything else (the field shows a hint). */
 export function parseMinutes(text: string): number | null {
   const trimmed = text.trim()
-  if (!/^\d{1,5}$/.test(trimmed)) return null
+  if (!/^\d{1,6}$/.test(trimmed)) return null
   return Number(trimmed)
 }
 
