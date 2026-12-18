@@ -2,22 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { familiesLinkedText, formatCodeInput, isCompleteCode, otherAdultsText, parseClaimResult } from './classCode.ts'
 
 describe('formatCodeInput', () => {
-  it('upper-cases and adds a dash after three characters', () => {
-    expect(formatCodeInput('abc234')).toBe('ABC-234')
-  })
-  it('keeps short input without a dash', () => {
-    expect(formatCodeInput('ab')).toBe('AB')
-    expect(formatCodeInput('abc')).toBe('ABC')
-    expect(formatCodeInput('abcd')).toBe('ABC-D')
+  it('upper-cases, with no dash, as staff see the code', () => {
+    expect(formatCodeInput('abc234')).toBe('ABC234')
+    expect(formatCodeInput('abcd')).toBe('ABCD')
   })
   it('drops spaces, dashes and punctuation', () => {
-    expect(formatCodeInput(' ab c-2 3.4 ')).toBe('ABC-234')
+    expect(formatCodeInput(' ab c-2 3.4 ')).toBe('ABC234')
   })
   it('re-formats its own output without change', () => {
-    expect(formatCodeInput(formatCodeInput('xyz789'))).toBe('XYZ-789')
+    expect(formatCodeInput(formatCodeInput('xyz789'))).toBe('XYZ789')
   })
   it('stops at six characters', () => {
-    expect(formatCodeInput('ABC2345678')).toBe('ABC-234')
+    expect(formatCodeInput('ABC2345678')).toBe('ABC234')
   })
   it('drops look-alike characters codes never use', () => {
     expect(formatCodeInput('O0I1abc')).toBe('ABC')
@@ -49,8 +45,8 @@ describe('parseClaimResult', () => {
 
 describe('isCompleteCode', () => {
   it('is true only for six characters', () => {
-    expect(isCompleteCode('ABC-234')).toBe(true)
-    expect(isCompleteCode('ABC-23')).toBe(false)
+    expect(isCompleteCode('ABC234')).toBe(true)
+    expect(isCompleteCode('ABC23')).toBe(false)
     expect(isCompleteCode('')).toBe(false)
   })
 })
