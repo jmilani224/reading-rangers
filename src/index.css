@@ -1,11 +1,16 @@
-/* Base styles only. Brand colors and type come from the design work (#15); until then, plain
-   and readable: 16px+ body text, 44px tap targets, AA contrast (brand.md hard rules). */
+/* App styles (#15). Values come from tokens.css only; the rules for using them are in
+   .claude/skills/designer/references/brand.md. Mobile first: base styles are the phone layout. */
+@import '@fontsource-variable/bricolage-grotesque/wght.css';
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+@import './styles/tokens.css';
+
 :root {
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-body);
   font-size: 100%;
   line-height: 1.5;
-  color: #1a1a1a;
-  background: #ffffff;
+  color: var(--ink);
+  background: var(--purple-50);
+  -webkit-text-size-adjust: 100%;
 }
 
 * {
@@ -16,68 +21,281 @@ body {
   margin: 0;
 }
 
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--purple-950);
+}
+
+h1 {
+  font-size: var(--text-h1);
+  font-weight: 800;
+  margin: var(--space-6) 0 var(--space-3);
+}
+
+h2 {
+  font-size: var(--text-h2);
+  font-weight: 700;
+  margin: var(--space-6) 0 var(--space-2);
+}
+
+h3 {
+  font-size: var(--text-lede);
+  font-weight: 700;
+}
+
+a {
+  color: var(--purple-700);
+  text-underline-offset: 0.15em;
+}
+
+/* Layout */
+
 .page {
   margin: 0 auto;
-  padding: 1.5rem 1rem 3rem;
+  padding: var(--space-4) var(--space-4) var(--space-12);
 }
 
 .narrow {
   max-width: 30rem;
 }
 
+.wide {
+  max-width: 48rem;
+}
+
 .lede {
-  font-size: 1.125rem;
+  font-size: var(--text-lede);
 }
 
 .hint {
-  color: #4a4a4a;
+  color: var(--ink-muted);
   margin: 0;
 }
 
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  margin: 1.5rem 0;
+  gap: var(--space-2);
+  margin: var(--space-6) 0;
+}
+
+.stack.tight {
+  margin: 0;
+  gap: var(--space-1);
 }
 
 .row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
+  gap: var(--space-2) var(--space-6);
+}
+
+/* The app bar: deep purple, the wordmark, and the account action. Same on every signed-in page. */
+
+.appbar {
+  background: var(--purple-950);
+  color: var(--paper);
 }
 
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--space-4);
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4);
+}
+
+.appbar button.secondary {
+  background: transparent;
+  border-color: var(--purple-200);
+  color: var(--paper);
+}
+
+.appbar button.secondary:hover {
+  background: var(--purple-800);
+}
+
+.appbar :focus-visible {
+  outline-color: var(--gold-400);
 }
 
 .brand {
+  color: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+  color: var(--purple-950);
+}
+
+.wordmark.on-dark {
+  color: var(--paper);
+}
+
+.wordmark-mark {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  fill: none;
+  stroke: var(--gold-400);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* On white the gold mark sits on a purple tile, because gold on white is under 3:1. */
+.wordmark:not(.on-dark) .wordmark-mark {
+  background: var(--purple-950);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  width: 2rem;
+  height: 2rem;
+}
+
+.wordmark-mark circle {
+  fill: var(--gold-400);
+  stroke: none;
+}
+
+/* Flourish 1: the hilltop band with the gold trail (Hilltop.tsx). */
+
+.hilltop {
+  background: var(--purple-950);
+  color: var(--paper);
+  /* Bleeds past the page padding to the screen edges and top on a phone. */
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-4);
+}
+
+.hilltop h1 .wordmark {
+  font-size: 1.75rem;
+}
+
+.hilltop h1 .wordmark-mark {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.hilltop-content {
+  padding: var(--space-6) var(--space-4) 0;
+}
+
+.hilltop-content h1 {
+  color: var(--paper);
+  margin-top: 0;
+}
+
+.hilltop-content p {
+  color: var(--purple-200);
+}
+
+.hilltop-art {
+  display: block;
+  width: 100%;
+  height: 4.5rem;
+  background: var(--purple-50);
+}
+
+.hilltop-ground {
+  fill: var(--purple-950);
+}
+
+.hilltop-trail {
+  fill: none;
+  stroke: var(--gold-400);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 2 9;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Flourish 2: the big number. Minutes and totals families care about, in the display face at a
+   size bigger than anything else on the screen. One per screen. */
+
+.big-number {
+  font-family: var(--font-display);
+  font-size: var(--text-number);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--purple-950);
+}
+
+.hilltop .big-number {
+  color: var(--gold-400);
+}
+
+/* Forms */
+
+label {
   font-weight: 700;
 }
 
-label {
-  font-weight: 600;
+input,
+select,
+textarea {
+  font: inherit;
+  font-size: var(--text-body); /* 16px or more stops iOS zooming into the field */
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  width: 100%;
+  background: var(--paper);
+  color: var(--ink);
 }
 
-input {
-  font: inherit;
-  font-size: 1rem; /* 16px or more stops iOS zooming into the field */
-  min-height: 44px;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid #6b6b6b;
-  border-radius: 6px;
-  width: 100%;
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--purple-700);
 }
+
+fieldset {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+label.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: 400;
+  min-height: var(--tap);
+}
+
+label.check input {
+  width: 1.25rem;
+  min-height: 1.25rem;
+  accent-color: var(--purple-700);
+}
+
+/* Buttons */
 
 button {
   font: inherit;
-  min-height: 44px;
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
+  font-weight: 700;
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
   cursor: pointer;
+  transition: background-color 120ms ease;
 }
 
 button:disabled {
@@ -86,76 +304,93 @@ button:disabled {
 }
 
 button.primary {
-  background: #1f5f4a;
-  border: 1px solid #1f5f4a;
-  color: #ffffff;
-  font-weight: 600;
+  background: var(--purple-700);
+  border: 1px solid var(--purple-700);
+  color: var(--paper);
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--purple-800);
 }
 
 button.secondary {
-  background: #ffffff;
-  border: 1px solid #1f5f4a;
-  color: #1f5f4a;
+  background: var(--paper);
+  border: 1px solid var(--purple-700);
+  color: var(--purple-700);
+}
+
+button.secondary:hover:not(:disabled) {
+  background: var(--purple-100);
+}
+
+/* The celebration action: gold, pill-shaped, big. At most one per screen (brand.md). */
+button.gold {
+  background: var(--gold-400);
+  border: 1px solid var(--gold-400);
+  color: var(--ink);
+  border-radius: var(--radius-pill);
+  min-height: var(--tap-big);
+  padding: var(--space-3) var(--space-6);
+  font-size: var(--text-lede);
 }
 
 button.link {
   background: none;
   border: none;
-  padding: 0.5rem 0;
-  color: #1f5f4a;
+  padding: var(--space-2) 0;
+  color: var(--purple-700);
+  font-weight: 400;
   text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+button.danger {
+  background: var(--danger-700);
+  border: 1px solid var(--danger-700);
+  color: var(--paper);
 }
 
 :focus-visible {
-  outline: 3px solid #1f5f4a;
+  outline: 3px solid var(--purple-700);
   outline-offset: 2px;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+}
+
+/* Messages */
+
 .message {
-  padding: 0.75rem 1rem;
-  border-radius: 6px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
 }
 
 .message p {
-  margin: 0 0 0.5rem;
+  margin: 0 0 var(--space-2);
 }
 
 .error {
-  color: #a40000;
-  background: #fdecec;
+  color: var(--danger-700);
+  background: var(--danger-50);
 }
 
 .notice {
-  color: #1f5f4a;
-  background: #e8f3ef;
+  color: var(--purple-700);
+  background: var(--purple-100);
 }
 
-.wide {
-  max-width: 48rem;
-}
-
-.brand {
-  color: inherit;
-  text-decoration: none;
-}
-
-select,
-textarea {
-  font: inherit;
-  font-size: 1rem;
-  min-height: 44px;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid #6b6b6b;
-  border-radius: 6px;
-  width: 100%;
-  background: #ffffff;
-}
+/* Cards and lists */
 
 .card {
-  border: 1px solid #d0d0d0;
-  border-radius: 8px;
-  padding: 1rem;
-  margin: 1.5rem 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-4);
+  margin: var(--space-6) 0;
 }
 
 .card h2 {
@@ -173,51 +408,21 @@ ul.plain {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 1rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid #ececec;
-}
-
-button.danger {
-  background: #a40000;
-  border: 1px solid #a40000;
-  color: #ffffff;
-  font-weight: 600;
-}
-
-.stack.tight {
-  margin: 0;
-  gap: 0.25rem;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .check-ok::before {
   content: '✓ ';
-  color: #1f5f4a;
+  color: var(--success-700);
   font-weight: 700;
 }
 
 .check-no::before {
   content: '○ ';
-  color: #a40000;
+  color: var(--danger-700);
   font-weight: 700;
-}
-
-label.check {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  font-weight: 400;
-  min-height: 44px;
-}
-
-label.check input {
-  width: 1.25rem;
-  min-height: 1.25rem;
-}
-
-fieldset {
-  border: 1px solid #d0d0d0;
-  border-radius: 6px;
 }
 
 .visually-hidden {
@@ -230,7 +435,16 @@ fieldset {
 }
 
 .code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 1.125rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-lede);
   letter-spacing: 0.1em;
+}
+
+/* Wider than a phone the band no longer bleeds to the screen edges, so it becomes a rounded panel. */
+@media (min-width: 32rem) {
+  .hilltop {
+    margin: var(--space-4) 0;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
 }

@@ -1,11 +1,14 @@
 # Reading Rangers brand: the point of view
 
-Exact tokens (colors, type scale, spacing, radius) will live in the frontend's theme file once it
-exists. This file is the taste layer: who the app is for, how it should feel, and what it must
-never do. **Decisions by Ashley and Aaron (the project's designers) override everything here.**
+This file is the brand guideline: who the app is for, how it should feel, the visual system, and
+what it must never do. Exact values live in `src/styles/tokens.css`; components use those custom
+properties, never raw values. A browsable version with mocks of the parent home and logging
+screens: https://claude.ai/artifact/3T1FvWPsPMgZEqeTbpyhYZ
 
-_Status 2026-11-10: no brand decisions made yet. Everything below marked "proposal" is Claude's
-starting point for the designers to accept, change or reject._
+_Status 2026-12-18: Joel decided we build our own strong guideline now, without waiting for Ashley
+and Aaron, and tweak later. Purple and gold come from Lakewood City Schools; fonts are our choice;
+the look is clean, minimal "modern SaaS" with one or two distinctive flourishes. If Ashley and
+Aaron weigh in later, their decisions win over anything here._
 
 ## Who uses it
 
@@ -29,16 +32,113 @@ starting point for the designers to accept, change or reject._
 - **One district, many schools.** Shared district branding; a school's name is the only thing that
   changes. Never design something that needs per-school artwork.
 
-## Proposals (pending Ashley and Aaron)
+## Visual system (decided 2026-12-18)
 
-- **Name and mascot**: "Rangers" suggests exploring and trails: maps, badges, trail markers,
-  campfire stories. A trail that fills as minutes are logged is a natural progress metaphor.
-- **Palette**: a forest green or deep teal primary, a warm sunshine accent for celebration, a
-  paper-white background. Every text and icon color pair meets WCAG AA (4.5:1 body, 3:1 large).
-- **Type**: one friendly, highly legible sans (for example Atkinson Hyperlegible or Lexend, both
-  free and designed for readability), at 16px minimum for body text.
-- **Illustration**: simple, flat, inclusive; children of every background and ability. Badges
-  earned at goals.
+**In one line:** a calm, white-and-lavender utility app in the school's purple, where gold appears
+only for progress and celebration, and two flourishes (the hilltop trail and the big number) make
+it recognisably Reading Rangers.
+
+### Color
+
+Purple is the base, gold is the reward. Contrast ratios were computed with the WCAG 2.x formula
+(any contrast checker gives the same numbers).
+
+| Token | Hex | Use | Contrast |
+|-------|-----|-----|----------|
+| `--purple-950` | `#2a1452` | App bar, hilltop band, headings, wordmark | white on it 15.90:1, gold-400 on it 8.83:1 |
+| `--purple-800` | `#3a1f70` | Hover and pressed primary | white on it 13.04:1 |
+| `--purple-700` | `#4a2a8c` | Primary buttons, links, focus ring | 10.49:1 with white either way |
+| `--purple-500` | `#6e50c4` | Decorative accents only | 5.82:1 on white |
+| `--purple-200` | `#d9cdf5` | Muted text on purple-950; unfilled trail | 10.60:1 on purple-950 |
+| `--purple-100` | `#efeafa` | Selected chip, notice, secondary hover | purple-700 on it 8.91:1 |
+| `--purple-50` | `#f7f5fb` | Page background behind white cards | ink-muted on it 6.43:1 |
+| `--gold-400` | `#f5b700` | The trail, big numbers on purple, the gold button | ink on it 9.57:1 |
+| `--gold-100` | `#fff4cc` | Milestone and goal-reached ground | gold-800 on it 6.28:1 |
+| `--gold-800` | `#7a5200` | Gold-family text on white or gold-100 | 5.76:1 on white |
+| `--ink` | `#1d1730` | Body text | 17.25:1 on white |
+| `--ink-muted` | `#5b5672` | Hints, captions | 6.96:1 on white |
+| `--line` / `--line-strong` | `#e3dfec` / `#8a84a0` | Card borders / input borders | line-strong 3.57:1 on white |
+| `--success-700` / `-50` | `#1e6b4a` / `#e9f5ef` | Done, saved | 6.45:1 on white |
+| `--danger-700` / `-50` | `#b42318` / `#fef0ee` | Errors and destructive actions only | 6.57:1 on white |
+
+Rules:
+- **Gold is never text or a thin line on white** (under 3:1). On white, gold sits on a purple-950
+  edge (the trail) or tile (the wordmark mark), or text uses `--gold-800`.
+- **One gold button per screen**: the main thing a family came to do (Log reading). Everything else
+  is purple primary, secondary or a link.
+- **Red means an error, never "behind".** A child who is behind sees encouragement in ink, not a
+  warning color.
+- The exact Lakewood hex values were not checked (the district site was not reachable from the
+  build environment); these are our own accessible purple and gold. Matching the district's exact
+  shades later is a token change.
+
+### Type
+
+- **Bricolage Grotesque** (display, 700 to 800): headings, the wordmark and numbers. Its slightly
+  quirky, ink-trap shapes give the app character without a logo. Tight tracking, line height 0.95
+  to 1.15.
+- **Atkinson Hyperlegible Next** (body): everything a parent reads. Designed by the Braille
+  Institute so similar letters (I, l, 1; O, 0) never get confused, which matters for parents of
+  every reading level and for class codes. Its zero has a dot; that is a feature.
+- Both are free (SIL Open Font License) and self-hosted through `@fontsource-variable` packages, so
+  the CSP stays `font-src 'self'` and no font host sees our visitors.
+- Scale: number 64px, display 40, h1 30, h2 22, lede 18, body 16 (the floor for anything a parent
+  must read), small 14 for captions only.
+
+### Shape and space
+
+- 4px spacing base (`--space-1` to `--space-12`). Phone side margin 16px.
+- Radius: 8px inputs, 12px buttons and messages, 20px cards, pill for chips and the gold button.
+- Cards are white on the lavender `--purple-50` page with a faint purple shadow; no heavy borders.
+- Tap targets 44px minimum, 56px for the main action and the minute steppers.
+
+### The two flourishes
+
+1. **The hilltop trail.** A deep-purple band whose bottom edge is a soft hill, with a dotted gold
+   trail winding across it (`Hilltop.tsx`). It appears only on the screens families see every day:
+   sign-in, home, logging minutes and the celebration after. Utility and admin screens never get
+   it. The same winding trail becomes the **progress trail** on a child's card: the walked part
+   gold on a purple-950 edge, the rest purple-200 dots, a marker with the child's initial, and a
+   flag at the goal that turns gold when reached. The minutes are always written beside it, so
+   color is never the only signal.
+2. **The big number.** The one number a family cares about on a screen (minutes read, minutes just
+   logged, the family total) is set huge in Bricolage ExtraBold: 64px, up to 80px in a
+   celebration, gold on purple or purple-950 on white. One big number per screen; everything else
+   stays quiet.
+
+Nothing else is decorative: no gradients, blobs, illustrations or confetti in v1.
+
+### Components
+
+- **App bar** (`AppShell.tsx`): purple-950, the wordmark on the left, Sign out on the right.
+- **Wordmark** (`Wordmark.tsx`): a gold line mark (an open book, a peak and a star) and the name in
+  Bricolage ExtraBold. A placeholder until a real logo exists; on white the mark sits on a
+  purple-950 tile.
+- **Buttons**: `primary` (purple-700), `secondary` (white, purple border), `gold` (the one main
+  action, pill, 56px), `link`, `danger`.
+- **Chips** for choosing a child or a quick amount; selected chips get a thicker purple border and
+  a check, not only a color change.
+- **Messages**: `notice` (purple-100) and `error` (danger-50); errors say what to do next.
+
+### Voice
+
+Short, warm, plain. Talk to the parent as "you" and about the child by first name. Celebrate the
+reading, not the ranking ("Nice reading, Maya!", "Every minute counts", "A little each day gets
+there"). Never "You're behind" or "Only 3 days left!". Numbers are exact and computed, never
+rounded up to flatter.
+
+### Screens designed so far
+
+Mocks at 375px in the design system link above, with empty, before-event, loading and error
+states:
+- **Parent home**: the hilltop with the family total, a card per child with the progress trail and
+  their minutes, "Link another child", and the gold "Log reading" button held at the bottom.
+- **Log reading**: who read (chips; more than one child can be chosen), when (Today, Yesterday,
+  Other day), how many minutes (the big number with minus and plus in 5s and quick amounts 10 to
+  60), then the gold "Log 20 minutes for Maya". After logging, the hilltop shows "+20" and the
+  trail moves. Errors are the database's own sentences (the daily cap, the event window).
+
+These are proposals for #7; its spec decides the details.
 
 ## Hard rules
 
@@ -60,6 +160,7 @@ starting point for the designers to accept, change or reject._
 ## Anti-patterns
 
 - Fundraising-platform look: stock gradients, big thermometers, fee upsells.
+- Generic SaaS: blue-purple gradients, emoji cards, a colored stripe on the left of every card.
 - Kids'-app overload: every surface bouncing and confetti on every tap. Delight spent everywhere is
   noise.
 - Gamification that ranks children against each other publicly.
@@ -67,9 +168,8 @@ starting point for the designers to accept, change or reject._
 - Raw colors or spacing in components instead of theme tokens.
 - Copy written for adults on screens children read.
 
-## Open for Ashley and Aaron
+## Still open
 
-- Logo and mascot (does "Rangers" get a character?)
-- Primary palette and typeface
-- Illustration style and who produces it
-- Badge and reward artwork for goal milestones
+- A real logo, and whether "Rangers" gets a mascot (the wordmark mark is a placeholder).
+- The district's exact purple and gold hex values, if they publish them.
+- Illustration style and who produces it; badge and reward artwork for goal milestones.

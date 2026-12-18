@@ -39,7 +39,6 @@ Event starts **April 2027**.
 - **#14** Sponsor pages, tiers and emailed click reports · Feature · P2 · SPEC_NEEDED
 
 ### Design
-- **#15** Visual design and branding with Ashley and Aaron · Design · P2
 
 ## Waiting on PTA
 
@@ -52,6 +51,7 @@ Event starts **April 2027**.
 
 ## Recently completed
 
+- 2026-12-18 · #15 Brand guideline: purple and gold palette (AA contrast computed), Bricolage Grotesque + Atkinson Hyperlegible Next, two flourishes (hilltop trail, big number), app bar and sign-in restyled; parent home and logging mocks for #7 in the design system page (https://claude.ai/artifact/3T1FvWPsPMgZEqeTbpyhYZ). Built without Ashley and Aaron by Joel's call; real logo still open
 - 2026-12-17 · #6 Class codes: parents link a child with the class code and the child's name (same answer for every wrong try, 5 failed tries per 15 minutes, 4 adults per child, 8 children per adult); Your children with Unlink; teachers and admins see linked adults and can remove one. Migration applied, security advisor 0 ERRORs. Before real families get codes: #22, #20, #17 (PR #22)
 - 2026-12-17 · #13 School and roster setup: page addresses, district page (schools, admin invites), school setup (event, roster CSV import with database preview, classes and class pages, staff invites incl. staff CSV, roster sign-off), teacher home. Real rosters and staff still wait on backlog #17 and #20 (PRs #16-#20 and #21)
 - 2026-12-15 · #18 Sign-in email through Brevo on reading-rangers.app; links wait for a tap so mail scanners cannot use them; Gmail and Microsoft 365 work email tested. Joel still to check: link on a phone, and a first-time Outlook/school inbox in about a week (PR #14)

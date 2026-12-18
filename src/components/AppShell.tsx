@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { getSupabase } from '../lib/supabase.ts'
 import Link from './Link.tsx'
+import Wordmark from './Wordmark.tsx'
 
 // The frame around every signed-in page: the brand (a link home) and Sign out.
 export default function AppShell({ wide = false, children }: { wide?: boolean; children: ReactNode }) {
@@ -24,22 +25,27 @@ export default function AppShell({ wide = false, children }: { wide?: boolean; c
     }
   }
 
+  const column = wide ? 'wide' : 'narrow'
   return (
-    <main className={wide ? 'page wide' : 'page narrow'}>
-      <header className="topbar">
-        <Link to="/" className="brand">
-          Reading Rangers
-        </Link>
-        <button type="button" className="secondary" onClick={onSignOut} disabled={signingOut}>
-          {signingOut ? 'Signing out…' : 'Sign out'}
-        </button>
+    <>
+      <header className="appbar">
+        <div className={`topbar ${column}`}>
+          <Link to="/" className="brand">
+            <Wordmark onDark />
+          </Link>
+          <button type="button" className="secondary" onClick={onSignOut} disabled={signingOut}>
+            {signingOut ? 'Signing out…' : 'Sign out'}
+          </button>
+        </div>
       </header>
-      {signOutError && (
-        <p role="alert" className="message error">
-          {signOutError}
-        </p>
-      )}
-      {children}
-    </main>
+      <main className={`page ${column}`}>
+        {signOutError && (
+          <p role="alert" className="message error">
+            {signOutError}
+          </p>
+        )}
+        {children}
+      </main>
+    </>
   )
 }

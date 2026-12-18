@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react'
+import Hilltop from '../components/Hilltop.tsx'
+import Wordmark from '../components/Wordmark.tsx'
 import { getSupabase } from '../lib/supabase.ts'
 import {
   MAX_CODE_LENGTH,
@@ -88,8 +90,12 @@ export default function SignIn({ initialError }: { initialError: string | null }
 
   return (
     <main className="page narrow">
-      <h1>Reading Rangers</h1>
-      <p className="lede">The district read-a-thon. Sign in to log reading and follow your class.</p>
+      <Hilltop>
+        <h1>
+          <Wordmark onDark />
+        </h1>
+        <p className="lede">The district read-a-thon. Sign in to log reading and follow your class.</p>
+      </Hilltop>
 
       {error && (
         <p role="alert" className="message error">
