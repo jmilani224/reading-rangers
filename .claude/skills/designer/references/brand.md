@@ -45,14 +45,14 @@ Purple is the base, gold is the reward. Contrast ratios were computed with the W
 
 | Token | Hex | Use | Contrast |
 |-------|-----|-----|----------|
-| `--purple-950` | `#2a1452` | App bar, hilltop band, headings, wordmark | white on it 15.90:1, gold-400 on it 8.83:1 |
-| `--purple-800` | `#3a1f70` | Hover and pressed primary | white on it 13.04:1 |
-| `--purple-700` | `#4a2a8c` | Primary buttons, links, focus ring | 10.49:1 with white either way |
+| `--purple-950` | `#2a1452` | App bar, hilltop band, headings, wordmark | white on it 15.90:1, gold-400 on it 10.44:1 |
+| `--purple-800` | `#3f1c68` | Hover and pressed primary | white on it 13.31:1 |
+| `--purple-700` | `#522584` | Lakewood purple: primary buttons, links, focus ring | 10.73:1 with white either way |
 | `--purple-500` | `#6e50c4` | Decorative accents only | 5.82:1 on white |
 | `--purple-200` | `#d9cdf5` | Muted text on purple-950; unfilled trail | 10.60:1 on purple-950 |
-| `--purple-100` | `#efeafa` | Selected chip, notice, secondary hover | purple-700 on it 8.91:1 |
+| `--purple-100` | `#efeafa` | Selected chip, notice, secondary hover | purple-700 on it 9.11:1 |
 | `--purple-50` | `#f7f5fb` | Page background behind white cards | ink-muted on it 6.43:1 |
-| `--gold-400` | `#f5b700` | The trail, big numbers on purple, the gold button | ink on it 9.57:1 |
+| `--gold-400` | `#f7cd48` | Lakewood gold: the trail, big numbers on purple, the gold button | ink on it 11.32:1 |
 | `--gold-100` | `#fff4cc` | Milestone and goal-reached ground | gold-800 on it 6.28:1 |
 | `--gold-800` | `#7a5200` | Gold-family text on white or gold-100 | 5.76:1 on white |
 | `--ink` | `#1d1730` | Body text | 17.25:1 on white |
@@ -68,9 +68,10 @@ Rules:
   is purple primary, secondary or a link.
 - **Red means an error, never "behind".** A child who is behind sees encouragement in ink, not a
   warning color.
-- The exact Lakewood hex values were not checked (the district site was not reachable from the
-  build environment); these are our own accessible purple and gold. Matching the district's exact
-  shades later is a token change.
+- `--purple-700` and `--gold-400` were sampled on 2026-12-18 from a screenshot of
+  lakewoodcityschools.org (the "News & Announcements" heading and the gold card rule). Joel notes
+  the district's own assets are not always consistent, so these are "the site's colors", not an
+  official spec. The other shades are ours, built around them.
 
 ### Type
 

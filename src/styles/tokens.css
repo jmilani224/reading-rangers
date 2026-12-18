@@ -5,15 +5,15 @@
 :root {
   /* Purple: Lakewood's school color, the brand's base. 700 is the primary action color. */
   --purple-950: #2a1452; /* hilltop band, wordmark, deepest ground */
-  --purple-800: #3a1f70; /* hover and pressed primary */
-  --purple-700: #4a2a8c; /* primary buttons, links, focus ring */
+  --purple-800: #3f1c68; /* hover and pressed primary */
+  --purple-700: #522584; /* Lakewood purple (sampled from the district site). Primary buttons, links, focus ring */
   --purple-500: #6e50c4; /* trail track on light grounds, decorative only */
   --purple-200: #d9cdf5; /* muted text on purple-950 */
   --purple-100: #efeafa; /* selected chip, notice background */
   --purple-50: #f7f5fb; /* page background behind cards */
 
   /* Gold: the school's second color. Celebration and the trail. Never text on white. */
-  --gold-400: #f5b700; /* the trail, the one gold button per screen, big numbers on purple */
+  --gold-400: #f7cd48; /* Lakewood gold (sampled from the district site). The trail, the one gold button per screen, big numbers on purple */
   --gold-100: #fff4cc; /* soft gold ground for a milestone message */
   --gold-800: #7a5200; /* gold-family text on white or gold-100 */
 
