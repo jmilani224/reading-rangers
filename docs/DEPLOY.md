@@ -60,11 +60,26 @@ build guard below.
      confirmed email mean "read that inbox". The function also refuses sessions that did not sign
      in by emailed code or link (JWT `amr` method `otp`, `magiclink` or `email/signup`).
      Supabase Auth still accepts password sign-ups through its API although the app never uses
-     them; until #20 blocks password sign-in, check by hand once on the hosted project: sign up an
-     address with a password, do not confirm, sign in to the app with that address by code, then
-     try the password. It must fail. A second path is expected to stay open until #20: sign up
-     with a password, then confirm through the "Confirm signup" email that sign-up sends; the
-     password then works. **Do not invite real staff or let real families sign up before #20.**
+     them, so password sessions are refused by a hook (#20, below).
+   - **Authentication → Hooks → Customize Access Token (JWT) Claims hook (#20):** enable it,
+     type **Postgres**, schema **`private`**, function **`custom_access_token_hook`** (from
+     `supabase/migrations/20261219120000_block_password_sign_in.sql`; apply the migration
+     first). It refuses any token for a session that signed in with a password, at sign-in and
+     at every refresh, and passes every other token through. Check it once after turning it on:
+     sign in to the app by code (must still work), then, with the public key, sign up a new test
+     address with a password and confirm it through the "Confirm signup" email; signing in with
+     that password must now fail with "Reading Rangers does not use passwords". From a terminal,
+     with `URL` and `KEY` set to the two values in `.env.production` and an inbox you own:
+     ```sh
+     curl -s "$URL/auth/v1/signup" -H "apikey: $KEY" -H "Content-Type: application/json" \
+       -d '{"email":"you+pwtest@example.com","password":"a-long-test-password-1"}'
+     # confirm through the email it sends, then:
+     curl -s "$URL/auth/v1/token?grant_type=password" -H "apikey: $KEY" -H "Content-Type: application/json" \
+       -d '{"email":"you+pwtest@example.com","password":"a-long-test-password-1"}'
+     ```
+     The second call must return the error, not an `access_token`. If code sign-in
+     ever fails for everyone, this hook is the first thing to turn off. **Do not invite real
+     staff or let real families sign up until this hook is on and checked.**
    - Authentication → Emails: edit **both** "Magic link" (returning users) and **"Confirm
      signup"** (a new account's first email, while "Confirm email" is on) so each carries the
      code and a link back to the app, not to Supabase. The bodies and subjects are in

@@ -2,7 +2,7 @@
 
 What is actually built today. Update it in the same PR as any change to what users can do.
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-19_
 
 ## Built
 
@@ -13,7 +13,8 @@ _Last updated: 2026-12-18_
   `.claude/skills/designer/references/brand.md`.
 - App skeleton (#3): a Vite + React + TypeScript single-page app. It reads the Supabase URL and
   anon key from `VITE_` settings and shows a setup error on the page when they are missing.
-- Email sign-in (#5): no passwords. An adult enters their email and gets a code and a sign-in
+- Email sign-in (#5): no passwords. Once the #20 hook is on (docs/DEPLOY.md step 5), Supabase
+  refuses any password session, even one made through its API. An adult enters their email and gets a code and a sign-in
   link (sent through Brevo, #18; delivery to work addresses still being tested); the first
   sign-in creates the account. Opening the link shows a "Finish signing in" button, so email
   scanners that only open links do not use up the sign-in. A link opened while already signed
