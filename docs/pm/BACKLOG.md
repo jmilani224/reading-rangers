@@ -15,7 +15,7 @@ Event starts **April 2027**.
 
 ### Foundations
 - **#19** CAPTCHA (Cloudflare Turnstile) on sign-in so bots cannot make us send email · Feature · P2
-- **#20** IN_PROGRESS (PR open 2026-12-19) Block password sign-in (Supabase Auth hook) so nobody can pre-register a teacher's or parent's address with a password · Tech Debt · P1 · Due before: real staff or families sign up (#13, #6)
+- **#20** MERGED, migration applied 2026-12-19 (PR #29); waiting on Joel to turn the hook on in the dashboard and run the hand check (`docs/DEPLOY.md` step 5) · Block password sign-in (Supabase Auth hook) so nobody can pre-register a teacher's or parent's address with a password · Tech Debt · P1 · Due before: real staff or families sign up (#13, #6)
 - **#17** Move Supabase to Pro ($25/month) and separate previews from real data, before real family data arrives · Tech Debt · P0 · Due before: the first real roster import
 
 ### Families and reading
@@ -33,6 +33,8 @@ Event starts **April 2027**.
 ### Admin
 - **#22** Limit failed class-code tries per class too, not only per account (a new email account gets fresh tries, and a removed adult can claim again from one) · Tech Debt · P1 · Due before: class codes go to real families
 - **#23** Class page: show removed family links with Undo; stop showing removed adults' names to teachers · UI Tweak · P3
+- **#25** Block the email-change route to someone else's invites: a stranger changes their own account's email to an address with no account yet; if the owner clicks the confirm email, the stranger can claim that address's staff invites · Tech Debt · P1 · Due before: real staff are invited
+- **#26** Small follow-ups from the #20 review (more hook test cases, refresh check and test-user cleanup in the hand check, duplicate `hook` key note in config.jsonc, pre-registrant picks the starting display name) · Tech Debt · P3
 - **#21** Database check that a student can only move to a class in the same school and event (today only the page limits it; a district admin could move one across schools by API) · Tech Debt · P2
 - **#14** Sponsor pages, tiers and emailed click reports · Feature · P2 · SPEC_NEEDED
 
