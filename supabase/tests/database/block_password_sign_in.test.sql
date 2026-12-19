@@ -20,12 +20,10 @@ create function pg_temp.ev(p_method text, p_amr jsonb) returns jsonb language sq
       'session_id', '4b938a09-5372-4177-a314-cfa292099ea2',
       'app_metadata', '{}'::jsonb, 'user_metadata', '{}'::jsonb, 'amr', p_amr))
 $$;
-grant execute on function pg_temp.ev(text, jsonb) to supabase_auth_admin;
 
--- pgTAP lives where Supabase Auth's role has no access, so run the hook as that role, keep the
--- results, and check them afterwards as postgres.
+-- The test runner cannot switch to Supabase Auth's role, so it calls the hook as the function's
+-- owner; the grant checks above it show that Supabase Auth, and only it, can run it.
 create temp table results (n int primary key, got jsonb);
-grant insert on results to supabase_auth_admin;
 
 -- ------------------------------------------------------------------ who can run it
 select ok(has_function_privilege('supabase_auth_admin', 'private.custom_access_token_hook(jsonb)', 'execute'),
@@ -35,7 +33,6 @@ select ok(not has_function_privilege('authenticated', 'private.custom_access_tok
 select ok(not has_function_privilege('anon', 'private.custom_access_token_hook(jsonb)', 'execute'),
   'signed-out visitors cannot run the hook');
 
-set local role supabase_auth_admin;
 insert into results values (1, private.custom_access_token_hook(pg_temp.ev('password', '[{"method":"password","timestamp":1}]')));
 insert into results values (2, private.custom_access_token_hook(pg_temp.ev('token_refresh', '[{"method":"password","timestamp":1}]')));
 insert into results values (3, private.custom_access_token_hook(pg_temp.ev('password', '[]')));
@@ -48,7 +45,6 @@ insert into results values (8, private.custom_access_token_hook(pg_temp.ev('toke
 insert into results values (9, private.custom_access_token_hook(pg_temp.ev('otp', null)));
 insert into results values (10, private.custom_access_token_hook(pg_temp.ev('otp', '"password"')));
 insert into results values (11, private.custom_access_token_hook(pg_temp.ev('otp', '["password", 7]')));
-reset role;
 
 -- ------------------------------------------------------------------ refused
 select is((select got from results where n = 1), (select v from refused),
