@@ -139,17 +139,23 @@ isOneToOne: false
                   ]
                 },"link_attempts": {
                   Row: {
-                    "attempted_at": string,"id": number,"succeeded": boolean,"user_id": string
+                    "attempted_at": string,"class_id": string | null,"code": string | null,"id": number,"school_id": string | null,"succeeded": boolean,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempted_at"?: string,"id"?: never,"succeeded": boolean,"user_id": string
+                    "attempted_at"?: string,"class_id"?: string | null,"code"?: string | null,"id"?: never,"school_id"?: string | null,"succeeded": boolean,"user_id": string
                   }
                   Update: {
-                    "attempted_at"?: string,"id"?: never,"succeeded"?: boolean,"user_id"?: string
+                    "attempted_at"?: string,"class_id"?: string | null,"code"?: string | null,"id"?: never,"school_id"?: string | null,"succeeded"?: boolean,"user_id"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "link_attempts_class_fk"
+      columns: ["class_id","school_id"]
+isOneToOne: false
+      referencedRelation: "classes"
+      referencedColumns: ["id","school_id"]
+    }
                   ]
                 },"parent_links": {
                   Row: {

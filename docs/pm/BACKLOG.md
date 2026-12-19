@@ -31,7 +31,7 @@ Event starts **April 2027**.
 - **#12** Email reminders (reuse Brevo from #18) · Feature · P2
 
 ### Admin
-- **#22** Limit failed class-code tries per class too, not only per account (a new email account gets fresh tries, and a removed adult can claim again from one) · Tech Debt · P1 · Due before: class codes go to real families
+- **#22** IN_PROGRESS (PR open 2026-12-19) Limit failed class-code tries per class too, not only per account (a new email account gets fresh tries, and a removed adult can claim again from one) · Tech Debt · P1 · Due before: class codes go to real families
 - **#23** Class page: show removed family links with Undo; stop showing removed adults' names to teachers · UI Tweak · P3
 - **#25** Block the email-change route to someone else's invites: a stranger changes their own account's email to an address with no account yet; if the owner clicks the confirm email, the stranger can claim that address's staff invites · Tech Debt · P1 · Due before: real staff are invited
 - **#26** Small follow-ups from the #20 review (more hook test cases, refresh check and test-user cleanup in the hand check, duplicate `hook` key note in config.jsonc, pre-registrant picks the starting display name) · Tech Debt · P3
