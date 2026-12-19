@@ -335,6 +335,15 @@
     //   "inactivity_timeout": "8h"
     // },
 
+    // #20: refuse tokens for password sessions (supabase/migrations/20261219120000_block_password_sign_in.sql).
+    // The hosted project turns it on in the dashboard (docs/DEPLOY.md step 5).
+    "hook": {
+      "custom_access_token": {
+        "enabled": true,
+        "uri": "pg-functions://postgres/private/custom_access_token_hook"
+      }
+    },
+
     // This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
     // "hook": {
     //   "before_user_created": {

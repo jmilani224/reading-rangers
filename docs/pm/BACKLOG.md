@@ -15,7 +15,7 @@ Event starts **April 2027**.
 
 ### Foundations
 - **#19** CAPTCHA (Cloudflare Turnstile) on sign-in so bots cannot make us send email · Feature · P2
-- **#20** Block password sign-in (Supabase Auth hook) so nobody can pre-register a teacher's or parent's address with a password · Tech Debt · P1 · Due before: real staff or families sign up (#13, #6)
+- **#20** IN_PROGRESS (PR open 2026-12-19) Block password sign-in (Supabase Auth hook) so nobody can pre-register a teacher's or parent's address with a password · Tech Debt · P1 · Due before: real staff or families sign up (#13, #6)
 - **#17** Move Supabase to Pro ($25/month) and separate previews from real data, before real family data arrives · Tech Debt · P0 · Due before: the first real roster import
 
 ### Families and reading
