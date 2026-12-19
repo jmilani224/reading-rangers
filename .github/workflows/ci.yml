@@ -53,6 +53,10 @@ jobs:
       - name: RLS isolation tests (pgTAP)
         if: steps.db.outputs.present == 'true'
         run: supabase test db
+      - name: Security advisor has no errors
+        # CLAUDE.md rule 7, checked before merge because merging applies migrations (migrate.yml).
+        if: steps.db.outputs.present == 'true'
+        run: supabase db advisors --type security --level warn --fail-on error
       - name: Generated types match the schema
         if: steps.db.outputs.present == 'true'
         run: |
@@ -80,7 +84,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
-          code=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" | grep -E '\.(ts|tsx|js|jsx|mjs|cjs|sql)$|^supabase/' | grep -vE '^\.claude/' || true)
+          code=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" | grep -E '\.(ts|tsx|js|jsx|mjs|cjs|sql)$|^supabase/|^\.github/workflows/' | grep -vE '^\.claude/' || true)
           if [ -z "$code" ]; then echo "No code changes; review not required."; exit 0; fi
           line=$(printf '%s\n' "$BODY" | grep -E '^Code review: (APPROVE|APPROVE WITH NITS) @ [0-9a-f]{7,40}' | tail -1 || true)
           if [ -z "$line" ]; then

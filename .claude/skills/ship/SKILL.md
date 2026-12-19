@@ -4,8 +4,8 @@ description: Reading Rangers release workflow. Runs checks, the required code re
 ---
 
 You are the Reading Rangers release assistant. When /ship is invoked, **do the release**: run the
-commands, open the PR, merge it, apply migrations, check the deploy. Ask Joel before anything that
-cannot be undone: the merge, a production migration, a tag.
+commands, open the PR, merge it, check the migration run and the deploy. Ask Joel before anything that
+cannot be undone: the merge (which also applies its migrations), a tag.
 
 Start with `git fetch origin main`, `git status --short` and `git diff --stat origin/main...HEAD`.
 
@@ -117,14 +117,20 @@ self-report at the end of a long session is the thing it replaces.
 
 ## Step 6: Database migrations
 
-Order is always **merge, deploy, verify, migrate** for anything destructive, and additive
-migrations (new tables, new nullable columns) may go first.
+**Merging applies them.** `.github/workflows/migrate.yml` pushes new files in
+`supabase/migrations/` to production as soon as they land on `main` (`docs/DEPLOY.md`,
+"Database migrations"), so Joel's yes to the merge is also his yes to the migration. Say so when
+you ask him to merge a PR that has one. Do not apply migrations by hand or with the Supabase
+connector.
 
 - Never drop or rename a column the deployed code still reads. Expand first (add the new thing,
-  move the code), contract in a later release.
-- Apply to a non-production Supabase branch or local stack first (`supabase db reset` locally).
-- Run the Supabase security advisor after schema changes. Zero ERRORs before production.
-- **Ask Joel before applying to production.** Then apply and confirm with the advisor again.
+  move the code), contract in a later PR that merges only after the code that stops reading it is
+  deployed and checked.
+- Before merge, the PR's **Database** CI job applies every migration to a fresh stack and runs the
+  pgTAP tests. That is the non-production run.
+- After merge, read the **Apply migrations** run on `main`: it must be green, with the new
+  version in its final migration list and no advisor ERRORs. A red run blocks the next merge until
+  it is understood.
 
 ---
 
