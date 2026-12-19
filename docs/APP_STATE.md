@@ -52,7 +52,7 @@ _Last updated: 2026-12-19_
   ignored; not nicknames). Codes work once the school admin signs off the roster and until the
   event's edit window closes. Every wrong answer gets the same message; 5 failed tries in 15 minutes
   pause linking for that account, and 30 failed tries in an hour from any accounts pause that class
-  code (#22; a new code from the school admin starts fresh); a child can have 4 adults and an adult 8 children; the adult must have set their
+  code for an hour (#22; a new code from the school admin starts fresh); a child can have 4 adults and an adult 8 children; the adult must have set their
   name. "Your children" lists each linked child (grade, class, school, how many other adults are
   linked, not who) with Unlink. Teachers (on their home page) and school admins (on the class page)
   see which adults are linked to each child and can remove one; a removed adult cannot link that

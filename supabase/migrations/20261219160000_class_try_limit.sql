@@ -4,8 +4,10 @@
 -- records the class and code it was for (nothing that was typed: the code is the class's own),
 -- and a code stops after 30 failed tries in an hour from any accounts (assumption: a class of
 -- about 25 families with a few typos each stays well under it).
--- Trade-off: someone holding a code can pause it for its class for an hour. The fix for families
--- is a new code from the school admin ("Make a new code" on the class page), which starts fresh.
+-- Trade-off: someone holding a code can pause it for its class for an hour (two email accounts
+-- are enough). Families can wait it out, or the school admin makes a new code ("Make a new code"
+-- on the class page), which starts fresh; a griefer who is a parent in the class gets the new
+-- code too, so the lasting answer is teacher approval (backlog #16).
 -- Not covered: a removed adult linking again from a new account (A33); that waits on the custody
 -- question in backlog #16.
 -- Expand only: new nullable columns; claim_child keeps its signature, grants and answers.
@@ -77,22 +79,6 @@ begin
     v_code := private.code_key(left(p_code, 20));
     select * into v_event from public.events where id = v_class.event_id;
     select * into v_school from public.schools where id = v_class.school_id;
-
-    -- #22: the per-account limit above resets with every new email account, so a class code also
-    -- stops after 30 failed tries in an hour from any accounts. Counted per code, so a school
-    -- admin's new code for the class starts fresh. One claim per class at a time, so parallel
-    -- accounts cannot slip past the count. Checked before any name is compared and not recorded
-    -- as a try, so the answer never depends on the name and a paused code reopens an hour after
-    -- the failures that paused it.
-    perform pg_advisory_xact_lock(hashtextextended('claim_child_class:' || v_class.id::text, 0));
-    delete from public.link_attempts
-     where class_id = v_class.id and attempted_at < now() - interval '1 day';
-    if (select count(*) from public.link_attempts
-         where class_id = v_class.id and code = v_code and not succeeded
-           and attempted_at > now() - c_class_window) >= c_class_max_failures then
-      return jsonb_build_object('ok', false, 'message',
-        'This class code has had too many wrong tries. Ask your child''s teacher for a new code.');
-    end if;
   end if;
 
   -- A32: codes work from roster sign-off until the edit window closes.
@@ -103,6 +89,26 @@ begin
     insert into public.link_attempts (user_id, succeeded, class_id, school_id, code)
       values (v_uid, false, v_class.id, v_class.school_id, v_code);
     return jsonb_build_object('ok', false, 'message', c_not_found);
+  end if;
+
+  -- #22: the per-account limit above resets with every new email account, so a class code also
+  -- stops after 30 failed tries in an hour from any accounts. Counted per code, so a school
+  -- admin's new code for the class starts fresh. One claim per class at a time, so parallel
+  -- accounts cannot slip past the count. Checked after the A32 window check (an expired or
+  -- unsigned code still looks unknown) but before any name is compared, and not recorded as a
+  -- try, so the answer never depends on the name and a paused code reopens an hour after the
+  -- failures that paused it. The cleanup skips rows another claim has locked, so it never waits
+  -- on them (waiting could deadlock with that claim's own per-account cleanup).
+  perform pg_advisory_xact_lock(hashtextextended('claim_child_class:' || v_class.id::text, 0));
+  delete from public.link_attempts where id in (
+    select id from public.link_attempts
+     where class_id = v_class.id and attempted_at < now() - interval '1 day'
+       for update skip locked);
+  if (select count(*) from public.link_attempts
+       where class_id = v_class.id and code = v_code and not succeeded
+         and attempted_at > now() - c_class_window) >= c_class_max_failures then
+    return jsonb_build_object('ok', false, 'message',
+      'This class code has had too many wrong tries. Wait an hour, or ask your child''s teacher.');
   end if;
 
   select array_agg(s.id) into v_matches from public.students s
@@ -138,7 +144,7 @@ begin
     if (select count(*) from public.parent_links
          where student_id = v_student.id and status = 'active') >= c_max_adults then
       insert into public.link_attempts (user_id, succeeded, class_id, school_id, code)
-      values (v_uid, false, v_class.id, v_class.school_id, v_code);
+        values (v_uid, false, v_class.id, v_class.school_id, v_code);
       return jsonb_build_object('ok', false, 'message',
         'This child already has 4 adults linked. Ask the teacher.');
     end if;

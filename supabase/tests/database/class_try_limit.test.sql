@@ -5,7 +5,7 @@
 -- and class C2 (code DEF567, student Ava Stone); admin AA; parents P1-P9, all named.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(20);
 
 -- ------------------------------------------------------------------ fixture (as postgres)
 insert into auth.users (id, email, email_confirmed_at)
@@ -45,6 +45,14 @@ create function pg_temp.class_failures() returns int language sql as $$
    where class_id = '30000000-0000-0000-0000-0000000022c1' and not succeeded
 $$;
 
+-- ------------------------------------------------------------------ grants (unchanged by #22)
+select is(has_function_privilege('anon', 'public.claim_child(text,text,text)', 'execute'), false,
+  'signed-out users still cannot call claim_child');
+select is(has_function_privilege('authenticated', 'public.claim_child(text,text,text)', 'execute'), true,
+  'signed-in users can call claim_child');
+select is(has_table_privilege('authenticated', 'public.link_attempts', 'select,insert,update,delete'), false,
+  'signed-in users have no rights on link_attempts, which now holds class codes');
+
 -- ------------------------------------------------------------------ what a try records
 set local role authenticated;
 select pg_temp.as_parent(1);
@@ -78,10 +86,10 @@ select is(public.claim_child('ABC234', 'Mary', 'Obrien') ->> 'message',
   'We couldn''t find that child. Check the class code and spell their name as the school has it.',
   'the 30th failure is answered as usual');
 select is(public.claim_child('ABC234', 'Mary Kate', 'O''Brien') ->> 'message',
-  'This class code has had too many wrong tries. Ask your child''s teacher for a new code.',
+  'This class code has had too many wrong tries. Wait an hour, or ask your child''s teacher.',
   'after 30 failures from any accounts, even a right answer from a fresh account is refused');
 select is(public.claim_child('ABC234', 'Nobody', 'Here') ->> 'message',
-  'This class code has had too many wrong tries. Ask your child''s teacher for a new code.',
+  'This class code has had too many wrong tries. Wait an hour, or ask your child''s teacher.',
   'a wrong answer gets the same paused message, so it says nothing about the name');
 select is(public.claim_child('DEF567', 'Ava', 'Stone') ->> 'ok', 'true', 'another class''s code still works');
 reset role;
@@ -89,6 +97,15 @@ select is(pg_temp.class_failures(), 30, 'refusals while paused are not recorded 
 select is((select count(*)::int from public.parent_links
             where student_id = '40000000-0000-0000-0000-0000000022c1'), 0,
   'the paused code made no link');
+
+update public.events set roster_approved_at = null where id = '20000000-0000-0000-0000-0000000022a1';
+set local role authenticated;
+select pg_temp.as_parent(9);
+select is(public.claim_child('ABC234', 'Mary Kate', 'O''Brien') ->> 'message',
+  'We couldn''t find that child. Check the class code and spell their name as the school has it.',
+  'a paused code whose roster is not signed off still looks unknown');
+reset role;
+update public.events set roster_approved_at = now() where id = '20000000-0000-0000-0000-0000000022a1';
 
 -- ------------------------------------------------------------------ the pause ends
 update public.link_attempts set attempted_at = now() - interval '61 minutes'
