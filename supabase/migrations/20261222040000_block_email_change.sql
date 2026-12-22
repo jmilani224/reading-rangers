@@ -19,9 +19,9 @@
 -- Not refused: clearing `email_change` (Supabase Auth does that when it drops pending tokens), and
 -- updates that leave the email as it is.
 --
--- To fix a typo in someone's address, a person with database access runs, in one transaction:
---   set local reading_rangers.allow_email_change = 'on';
---   update auth.users set email = '<new address>' where id = '<user id>';
+-- To fix a typo in someone's address, follow docs/DEPLOY.md step 5: it sets
+-- `reading_rangers.allow_email_change = 'on'` for one transaction, and also unconfirms the
+-- address, clears pending codes and signs the person out, so they must prove the new inbox.
 -- Any role can set that setting, so it is safe only while nobody untrusted can update auth.users:
 -- signed-in users and visitors have no rights on it (tested), the browser's API (PostgREST) sets
 -- only request.* settings, and no function of ours writes auth.users or calls set_config. A future

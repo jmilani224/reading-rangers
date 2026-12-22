@@ -91,9 +91,17 @@ build guard below.
      ```sql
      begin;
      set local reading_rangers.allow_email_change = 'on';
-     update auth.users set email = 'new@address', email_confirmed_at = null where id = '<user id>';
-     update auth.identities set identity_data = jsonb_set(identity_data, '{email}', to_jsonb('new@address'::text))
+     -- The new address in lowercase. Clears every pending code, as Supabase Auth itself does
+     -- when it changes an email, so a code sent to the old address cannot sign in.
+     update auth.users set email = 'new@address', email_confirmed_at = null,
+       confirmation_token = '', confirmation_sent_at = null, recovery_token = '', recovery_sent_at = null,
+       email_change = '', email_change_token_current = '', email_change_token_new = '',
+       email_change_sent_at = null, reauthentication_token = '', reauthentication_sent_at = null
+      where id = '<user id>';
+     update auth.identities set identity_data = identity_data
+         || jsonb_build_object('email', 'new@address', 'email_verified', false)
       where user_id = '<user id>' and provider = 'email';
+     delete from auth.one_time_tokens where user_id = '<user id>';
      delete from auth.sessions where user_id = '<user id>';
      commit;
      ```
