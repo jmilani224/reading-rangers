@@ -31,7 +31,7 @@ select throws_ok($$
    where id = '00000000-0000-0000-0000-0000000025a1' $$,
   '42501', 'Reading Rangers accounts cannot change their email address.',
   'asking to change an email is refused');
-select is((select email_change from auth.users where id = '00000000-0000-0000-0000-0000000025a1'), '',
+select is((select coalesce(email_change, '') from auth.users where id = '00000000-0000-0000-0000-0000000025a1'), '',
   'no new address is stored after a refused request');
 
 -- ------------------------------------------------------------------ step 2: the confirmation
