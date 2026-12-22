@@ -33,7 +33,7 @@ Event starts **April 2027**.
 
 ### Admin
 - **#23** Class page: show removed family links with Undo; stop showing removed adults' names to teachers · UI Tweak · P3
-- **#25** Block the email-change route to someone else's invites: a stranger changes their own account's email to an address with no account yet; if the owner clicks the confirm email, the stranger can claim that address's staff invites · Tech Debt · P1 · Due before: real staff are invited
+- **#25** IN_PROGRESS (2026-12-22) Block the email-change route to someone else's invites: a stranger changes their own account's email to an address with no account yet; if the owner clicks the confirm email, the stranger can claim that address's staff invites · Tech Debt · P1 · Due before: real staff are invited
 - **#26** Small follow-ups from the #20 review (more hook test cases, refresh check and test-user cleanup in the hand check, duplicate `hook` key note in config.jsonc, pre-registrant picks the starting display name) · Tech Debt · P3
 - **#27** Small follow-ups from the #22 review (admin class delete vs claim deadlock, paused-code-past-edit-window test, two-school pause test, old code rows cleaned only on the next claim) · Tech Debt · P3
 - **#21** Database check that a student can only move to a class in the same school and event (today only the page limits it; a district admin could move one across schools by API) · Tech Debt · P2
