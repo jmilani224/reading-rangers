@@ -5,7 +5,7 @@
 -- Run with `supabase test db` (pgTAP).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(15);
 
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000025a1', 'stranger@home.test', now()),
@@ -18,6 +18,11 @@ select ok(not has_function_privilege('authenticated', 'private.block_email_chang
   'signed-in users cannot call the trigger function');
 select ok(not has_function_privilege('anon', 'private.block_email_change()', 'execute'),
   'signed-out visitors cannot call the trigger function');
+-- The bypass setting can be set by any role; it is safe because only Auth and admins write here.
+select ok(not has_table_privilege('authenticated', 'auth.users', 'update'),
+  'signed-in users cannot update accounts directly');
+select ok(not has_table_privilege('anon', 'auth.users', 'update'),
+  'signed-out visitors cannot update accounts directly');
 
 -- ------------------------------------------------------------------ step 1: the request
 select throws_ok($$
@@ -64,9 +69,10 @@ select lives_ok($$
   update auth.users set email = 'stranger@home.test', raw_user_meta_data = '{"display_name":"S"}'
    where id = '00000000-0000-0000-0000-0000000025a1' $$,
   'writing the same email, and other columns, still works');
-select lives_ok($$
+select throws_ok($$
   update auth.users set email = 'first@home.test' where id = '00000000-0000-0000-0000-0000000025a4' $$,
-  'an account with no email can get one');
+  '42501', 'Reading Rangers accounts cannot change their email address.',
+  'an account with no email cannot be given one');
 
 -- The documented typo fix, by someone with database access.
 set local reading_rangers.allow_email_change = 'on';

@@ -13,15 +13,19 @@
 -- Refusing step 2 as well means a change requested before this migration can never complete.
 -- Supabase Auth answers the request with an error, and the account keeps its email.
 --
--- Not refused: an account that has no email yet getting one (Supabase sign-up writes the email
--- on insert, so this does not happen today; anonymous sign-in is off), and clearing
--- `email_change` (Supabase Auth does that when it drops pending tokens).
+-- Also refused: an account with no email getting one (sign-up writes the email on insert, so
+-- nothing legitimate does this; it would matter if anonymous sign-in were turned on), and Auth's
+-- soft delete (`should_soft_delete`), which rewrites the email; the dashboard deletes for real.
+-- Not refused: clearing `email_change` (Supabase Auth does that when it drops pending tokens), and
+-- updates that leave the email as it is.
 --
 -- To fix a typo in someone's address, a person with database access runs, in one transaction:
 --   set local reading_rangers.allow_email_change = 'on';
 --   update auth.users set email = '<new address>' where id = '<user id>';
--- Nobody can set that through the app or the Auth API: the browser's API (PostgREST) sets only
--- request.* settings, and signed-in users have no update rights on auth.users.
+-- Any role can set that setting, so it is safe only while nobody untrusted can update auth.users:
+-- signed-in users and visitors have no rights on it (tested), the browser's API (PostgREST) sets
+-- only request.* settings, and no function of ours writes auth.users or calls set_config. A future
+-- security definer function or Auth hook that does either must not be callable from the browser.
 --
 -- Revisit when Google or Apple sign-in arrives (backlog, After launch): unlinking an identity can
 -- make Supabase Auth switch the account's email to another identity's, which this refuses.
@@ -39,7 +43,7 @@ begin
       using errcode = 'insufficient_privilege',
             hint = 'Sign in with the new address instead; it becomes its own account.';
   end if;
-  if coalesce(old.email, '') <> '' and new.email is distinct from old.email then
+  if new.email is distinct from old.email then
     raise exception 'Reading Rangers accounts cannot change their email address.'
       using errcode = 'insufficient_privilege',
             hint = 'Sign in with the new address instead; it becomes its own account.';
