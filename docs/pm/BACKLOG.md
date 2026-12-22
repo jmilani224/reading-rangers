@@ -6,10 +6,11 @@ Event starts **April 2027**.
 
 ## Now
 
-- **2026-12-18 wrap**: #6 class codes (PR #22), #15 brand guideline (PR #25) and #7 reading logs
-  (PR #27) shipped, plus the class code display fix (PR #24); nothing in progress. Next: #20 block
-  password sign-in, then #22, both due before real staff and families sign up. Payments (#9, #10)
-  stay paused, so #11 leaderboards waits too.
+- **2026-12-22 wrap**: #22 per-class code try limit shipped (PR #31), and merging to `main` now
+  applies migrations to production (PR #32; its first run applied #22's migration). #20 is merged
+  but waits on Joel to turn on the access token hook (`docs/DEPLOY.md` step 5). Next: #25 email
+  change route, the last P1 before real staff are invited; then #17 Supabase Pro before the first
+  real roster. Payments (#9, #10) stay paused, so #11 leaderboards waits too.
 
 ## Before launch
 
@@ -31,10 +32,10 @@ Event starts **April 2027**.
 - **#12** Email reminders (reuse Brevo from #18) · Feature · P2
 
 ### Admin
-- **#22** IN_PROGRESS (PR open 2026-12-19) Limit failed class-code tries per class too, not only per account (a new email account gets fresh tries, and a removed adult can claim again from one) · Tech Debt · P1 · Due before: class codes go to real families
 - **#23** Class page: show removed family links with Undo; stop showing removed adults' names to teachers · UI Tweak · P3
-- **#25** Block the email-change route to someone else's invites: a stranger changes their own account's email to an address with no account yet; if the owner clicks the confirm email, the stranger can claim that address's staff invites · Tech Debt · P1 · Due before: real staff are invited
+- **#25** IN_PROGRESS (2026-12-22) Block the email-change route to someone else's invites: a stranger changes their own account's email to an address with no account yet; if the owner clicks the confirm email, the stranger can claim that address's staff invites · Tech Debt · P1 · Due before: real staff are invited
 - **#26** Small follow-ups from the #20 review (more hook test cases, refresh check and test-user cleanup in the hand check, duplicate `hook` key note in config.jsonc, pre-registrant picks the starting display name) · Tech Debt · P3
+- **#27** Small follow-ups from the #22 review (admin class delete vs claim deadlock, paused-code-past-edit-window test, two-school pause test, old code rows cleaned only on the next claim) · Tech Debt · P3
 - **#21** Database check that a student can only move to a class in the same school and event (today only the page limits it; a district admin could move one across schools by API) · Tech Debt · P2
 - **#14** Sponsor pages, tiers and emailed click reports · Feature · P2 · SPEC_NEEDED
 
@@ -49,6 +50,8 @@ Event starts **April 2027**.
 
 ## Recently completed
 
+- 2026-12-22 · Migrations apply to production on merge to `main` ("Apply migrations" workflow, Database is a required check); first run applied #22 (PR #32)
+- 2026-12-22 · #22 Class code try limit per code: 30 failed tries an hour from any accounts pauses the code for an hour; 20 new pgTAP tests. Migration applied by the new workflow. A removed adult linking again from a new account still waits on teacher approval (#16) (PR #31)
 - 2026-12-18 · #7 Log reading minutes: parent home with family total and progress trails, Log reading (several children, any event day), child page with entries and goal, teacher minutes per student; teachers see totals only (RLS). Migration applied, security advisor 0 ERRORs (PR #27)
 - 2026-12-18 · #15 Brand guideline: purple and gold palette (AA contrast computed), Bricolage Grotesque + Atkinson Hyperlegible Next, two flourishes (hilltop trail, big number), app bar and sign-in restyled; parent home and logging mocks for #7 in the design system page (https://claude.ai/artifact/3T1FvWPsPMgZEqeTbpyhYZ). Built without Ashley and Aaron by Joel's call; real logo still open
 - 2026-12-17 · #6 Class codes: parents link a child with the class code and the child's name (same answer for every wrong try, 5 failed tries per 15 minutes, 4 adults per child, 8 children per adult); Your children with Unlink; teachers and admins see linked adults and can remove one. Migration applied, security advisor 0 ERRORs. Before real families get codes: #22, #20, #17 (PR #22)

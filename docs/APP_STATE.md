@@ -23,6 +23,9 @@ _Last updated: 2026-12-19_
   what the account can do: district admin, school admin or teacher at a school, number of linked
   children. The database refuses a display name with leading, trailing or only whitespace, or
   clearing a name once set.
+- An account's email cannot be changed (#25): the database refuses Supabase Auth's email-change
+  request and confirmation, so nobody can move a teacher's address onto their own account and
+  claim that teacher's staff invites. A typo is fixed by hand in SQL (docs/DEPLOY.md step 5).
 - Staff invites (#13): a school admin's invite becomes a teacher or school
   admin role when that person signs in with the invited email (by emailed code or link), shown
   as a notice on the home page.

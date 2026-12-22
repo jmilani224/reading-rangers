@@ -79,6 +79,34 @@ build guard below.
      The second call must return the error, not an `access_token`. If code sign-in
      ever fails for everyone, this hook is the first thing to turn off. **Do not invite real
      staff or let real families sign up until this hook is on and checked.**
+   - **Email changes are refused by the database (#25)**, nothing to turn on. Staff invites are
+     claimed by confirmed email, so a trigger on `auth.users`
+     (`supabase/migrations/20261222040000_block_email_change.sql`) refuses every email change:
+     a user's request through the Auth API, its confirmation, and an edit in the dashboard's
+     Users page (which shows "Error updating user"). For a mistyped address, prefer fixing the
+     invite and having the person sign in with the right address (a new account). If an account
+     must be edited, first check the person really reads the new inbox, then run in the SQL
+     editor, in one go (it unconfirms the address and signs them out, so their next code sign-in
+     proves the new inbox before any invite is claimed):
+     ```sql
+     begin;
+     set local reading_rangers.allow_email_change = 'on';
+     -- The new address in lowercase. Clears every pending code, as Supabase Auth itself does
+     -- when it changes an email, so a code sent to the old address cannot sign in.
+     update auth.users set email = 'new@address', email_confirmed_at = null,
+       confirmation_token = '', confirmation_sent_at = null, recovery_token = '', recovery_sent_at = null,
+       email_change = '', email_change_token_current = '', email_change_token_new = '',
+       email_change_sent_at = null, reauthentication_token = '', reauthentication_sent_at = null
+      where id = '<user id>';
+     update auth.identities set identity_data = identity_data
+         || jsonb_build_object('email', 'new@address', 'email_verified', false)
+      where user_id = '<user id>' and provider = 'email';
+     delete from auth.one_time_tokens where user_id = '<user id>';
+     delete from auth.sessions where user_id = '<user id>';
+     commit;
+     ```
+     If Supabase Auth ever fails after a platform upgrade with "cannot change their email
+     address" in its logs, this trigger is the thing to check.
    - Authentication → Emails: edit **both** "Magic link" (returning users) and **"Confirm
      signup"** (a new account's first email, while "Confirm email" is on) so each carries the
      code and a link back to the app, not to Supabase. The bodies and subjects are in
