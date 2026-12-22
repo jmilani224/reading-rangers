@@ -76,7 +76,9 @@ read-a-thon.com, which took $3k of last year's $10k.
    progress, minutes still needed) is pure functions in `src/domain/` with unit tests. Pages
    display; they do not compute. (Amended 2026-12-01 with the #4 data model spec.)
 7. **Migrations are expand-then-contract.** Never drop or rename something the deployed code still
-   reads. Security advisor shows zero ERRORs before a production migration.
+   reads. Security advisor shows zero ERRORs before a production migration. Merging to `main`
+   applies new migrations to production (`.github/workflows/migrate.yml`), so a contract step goes
+   in its own PR after the code that stops reading the old thing is deployed.
 8. **Secrets stay out of the repo and out of the browser.** The `service_role` key is server-only.
 9. **Mobile first.** Most parents will log minutes on a phone.
 10. **Fail loudly.** No swallowed errors; every page has loading, empty and error states.

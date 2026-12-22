@@ -63,8 +63,7 @@ build guard below.
      them, so password sessions are refused by a hook (#20, below).
    - **Authentication → Hooks → Customize Access Token (JWT) Claims hook (#20):** enable it,
      type **Postgres**, schema **`private`**, function **`custom_access_token_hook`** (from
-     `supabase/migrations/20261219120000_block_password_sign_in.sql`; apply the migration
-     first). It refuses any token for a session that signed in with a password, at sign-in and
+     `supabase/migrations/20261219120000_block_password_sign_in.sql`, already applied). It refuses any token for a session that signed in with a password, at sign-in and
      at every refresh, and passes every other token through. Check it once after turning it on:
      sign in to the app by code (must still work), then, with the public key, sign up a new test
      address with a password and confirm it through the "Confirm signup" email; signing in with
@@ -101,6 +100,62 @@ build guard below.
    database or protect preview URLs with Cloudflare Access (free for small teams), or turn them
    off by setting `"preview_urls": false` in `wrangler.jsonc` (a dashboard toggle is undone by the
    next deploy).
+
+## Database migrations (automatic on merge)
+
+`.github/workflows/migrate.yml` applies new files in `supabase/migrations/` to the production
+Supabase project whenever they reach `main` (and on demand from Actions → Apply migrations → Run
+workflow, on `main` only). The merge is the approval for the migration: before merge, the PR's
+**Database** job applies every migration to a fresh stack, runs the pgTAP tests and fails on any
+security advisor ERROR. After the push, the run checks that the database has nothing left to apply
+and that the advisor still shows no ERROR. Migrations are no longer applied by hand or through the
+Supabase connector. A red run arrives as an email from GitHub; read its log before merging anything
+else.
+
+Because merge now means "live in the database", rule 7 matters at review time: a migration that
+drops or renames something the deployed code reads must wait for its own PR, after the code that
+stops reading it is deployed and checked. The Cloudflare deploy and the migration run side by side,
+so for a minute or two new code can be live before its migration is.
+
+One-time setup (Joel). **Do steps 1 to 4 before merging the PR that adds the workflow**; its merge
+starts the first run.
+
+1. **Token.** Supabase dashboard → your avatar → **Account preferences → Access Tokens**
+   (https://supabase.com/dashboard/account/tokens) → **Generate new token**. Name it
+   `reading-rangers GitHub migrations`. A token without scopes can change **every** project in
+   your Supabase account, so if the page offers scopes, limit it to this project and to
+   `database_write`, `database_pooling_config_read`, `projects_read`, `advisors_read` and
+   `branching_production_read`. Pick an expiry (a year is fine) and tell Claude the date so it goes
+   on the backlog. Copy the token; it is shown once.
+2. **Environment.** GitHub → the repo → **Settings → Environments → New environment**
+   (https://github.com/jmilani224/reading-rangers/settings/environments/new), name `production`.
+   Under **Deployment branches and tags**, choose **Selected branches and tags** → **Add deployment
+   branch or tag rule** → `main`. Save.
+3. **Secret.** On that `production` environment page, **Environment secrets → Add environment
+   secret**: name `SUPABASE_ACCESS_TOKEN`, value the token. Put it here, not under repository
+   secrets: an environment secret reaches only jobs that run from `main`, so a workflow pushed on
+   another branch cannot read it. No database password is needed.
+4. **Required checks.** **Settings → Branches → `main` rule → Edit**. Under "Require status checks
+   to pass", add **Database** next to Checks and Code review gate. Optionally tick "Require
+   branches to be up to date before merging" so two PRs that each add a migration are tested
+   together. Save.
+5. After the merge: **Actions → Apply migrations** shows a run on `main`. It must be green.
+
+The project ref (`dwolekmilbwxfehttwgm`) is in the workflow itself; it is public, the same one in
+`VITE_SUPABASE_URL`. The workflow never runs on pull requests, and its job refuses any branch but
+`main`. If the token expires or is revoked, runs fail at "Token is set" or "Migrations still to
+apply" until a new one is saved in the environment.
+
+When a run fails:
+
+- "Remote migration versions not found in local migrations directory": someone changed the
+  database outside the repo. Do not force it: put that change in a migration file, or ask before
+  using `supabase migration repair`.
+- A pending file older than the newest applied one (two PRs that raced): in a new PR, rename the
+  unapplied file to a later timestamp. Never add `--include-all` to the workflow without a review.
+- A migration's SQL fails: files before it stay applied. Check what of the failing file landed
+  (`supabase migration list` in the log, the Table Editor) before fixing it in a new PR; the next
+  run continues from there.
 
 ## What protects a deploy
 
